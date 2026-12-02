@@ -5,8 +5,10 @@
 3. Run a minimal command in Extension Development Host (F5).
 4. Create disposable local Git fixtures; implement and test configuration loading and validation, question evaluation and Markdown generation.
 5. Implement safe Git preflight and branch creation with tests for dirty tree, invalid names, existing branches, failed updates and cancellation. Test against temporary repositories only.
-6. Connect the wizard UI, show proposed actions and obtain confirmation before mutation. Verify generated guidance and failure behavior.
+6. Connect the wizard using standard VS Code dialogs, show proposed actions and obtain confirmation before mutation. Verify generated guidance and failure behavior.
 7. Run tests, review dependency licenses, package a local VSIX and test installation. Publish only after explicit approval and rights clearance.
+
+Defer the custom questionnaire form and the Git learning mode until the core workflow is functional.
 
 Proposed wizard: select repository and base; check status; explain update and ask approval (default update; deliberate skip requires reason if enabled); update safely; load current configuration; choose module; enter task; answer relevant questions; preview branch and guidance; confirm; create branch and guide. An update is a mutation even before final branch confirmation; make this clear. Never continue from unresolved conflicts.
 
