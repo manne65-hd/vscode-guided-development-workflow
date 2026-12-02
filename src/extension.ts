@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import * as vscode from "vscode";
 import { parseGuidePath, parseModuleCatalog, parseQuestionnaire } from "./configuration.js";
+import { compareMainWithOrigin, gitStatusArgs, isOnMain, readGitStatus, remoteMainArgs, type MainComparison } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
 import { GuideAlreadyExistsError, hasGitRootMarker, saveGuide } from "./save-guide.js";
 
@@ -12,19 +13,91 @@ async function readSample(extensionUri: vscode.Uri, name: string): Promise<unkno
   return JSON.parse(Buffer.from(bytes).toString("utf8"));
 }
 
-async function saveSampleGuide(extensionUri: vscode.Uri): Promise<void> {
+async function localRepositoryRoot(rootMessage: string, trustMessage: string): Promise<vscode.Uri | undefined> {
   const folders = vscode.workspace.workspaceFolders;
   const root = folders?.[0]?.uri;
   if (folders?.length !== 1 || root?.scheme !== "file") {
-    await vscode.window.showWarningMessage(vscode.l10n.t("Open exactly one local Git repository at its root to save a branch guide."));
+    await vscode.window.showWarningMessage(rootMessage);
     return;
   }
   if (!vscode.workspace.isTrusted) {
-    await vscode.window.showWarningMessage(vscode.l10n.t("Trust this workspace before saving a branch guide."));
+    await vscode.window.showWarningMessage(trustMessage);
     return;
   }
   if (!(await hasGitRootMarker(root.fsPath))) {
-    await vscode.window.showWarningMessage(vscode.l10n.t("Open exactly one local Git repository at its root to save a branch guide."));
+    await vscode.window.showWarningMessage(rootMessage);
+    return;
+  }
+  return root;
+}
+
+async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Promise<MainComparison | undefined> {
+  try {
+    output.appendLine(vscode.l10n.t("Repository: {0}", root.fsPath));
+    output.appendLine(vscode.l10n.t("Shows the current branch and changes in the working tree."));
+    output.appendLine(vscode.l10n.t("The branch tracking line in git status uses cached remote information."));
+    output.appendLine(`> git ${gitStatusArgs.join(" ")}`);
+    output.show(true);
+
+    const { stdout, stderr } = await readGitStatus(root.fsPath);
+    output.append(stdout);
+    if (stderr) {
+      output.append(stderr);
+    }
+    if (!(await isOnMain(root.fsPath))) {
+      output.appendLine(vscode.l10n.t("You are not on main. GDW recommends main as the usual starting point."));
+    }
+    output.appendLine(`> git ${remoteMainArgs.join(" ")}`);
+    const mainComparison = await compareMainWithOrigin(root.fsPath);
+    const comparisonMessage = {
+      same: vscode.l10n.t("Local main and main on origin point to the same commit."),
+      different: vscode.l10n.t("Local main and main on origin point to different commits."),
+      unavailable: vscode.l10n.t("GDW could not compare local main with main on origin. Check that both branches exist and origin is reachable."),
+    };
+    output.appendLine(comparisonMessage[mainComparison]);
+    output.appendLine("");
+    return mainComparison;
+  } catch (error) {
+    const message = (error as NodeJS.ErrnoException).code === "ENOENT"
+      ? vscode.l10n.t("GDW could not find Git. Install Git or make it available on PATH.")
+      : vscode.l10n.t("GDW could not check Git status: {0}", error instanceof Error ? error.message : String(error));
+    output.appendLine(message);
+    output.appendLine("");
+    await vscode.window.showErrorMessage(message);
+    return undefined;
+  }
+}
+
+async function saveSampleGuide(extensionUri: vscode.Uri, output: vscode.OutputChannel): Promise<void> {
+  const root = await localRepositoryRoot(
+    vscode.l10n.t("Open exactly one local Git repository at its root to save a branch guide."),
+    vscode.l10n.t("Trust this workspace before saving a branch guide."),
+  );
+  if (!root) {
+    return;
+  }
+
+  const mainComparison = await showGitStatus(root, output);
+  if (!mainComparison) {
+    return;
+  }
+  const statusTitle: Record<MainComparison, string> = {
+    same: vscode.l10n.t("GDW: Local main is up to date with origin"),
+    different: vscode.l10n.t("GDW: Local main and origin differ"),
+    unavailable: vscode.l10n.t("GDW: Could not verify main on origin"),
+  };
+  const review = await vscode.window.showQuickPick(
+    [
+      { label: vscode.l10n.t("Continue"), proceed: true },
+      { label: vscode.l10n.t("Cancel"), proceed: false },
+    ],
+    {
+      title: statusTitle[mainComparison],
+      placeHolder: vscode.l10n.t("GDW: Review the Git status in the Output panel"),
+      ignoreFocusOut: true,
+    },
+  );
+  if (!review?.proceed) {
     return;
   }
 
@@ -95,9 +168,11 @@ async function saveSampleGuide(extensionUri: vscode.Uri): Promise<void> {
 }
 
 export function activate(context: vscode.ExtensionContext): void {
+  const output = vscode.window.createOutputChannel("GDW");
+  context.subscriptions.push(output);
   context.subscriptions.push(vscode.commands.registerCommand(previewCommand, async () => {
     try {
-      await saveSampleGuide(context.extensionUri);
+      await saveSampleGuide(context.extensionUri, output);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       await vscode.window.showErrorMessage(vscode.l10n.t("GDW could not save or open the branch guide: {0}", message));

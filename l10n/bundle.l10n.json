@@ -8,5 +8,20 @@
   "Save the branch guide to {0}?": "Save the branch guide to {0}?",
   "Save Guide": "Save Guide",
   "A branch guide already exists. GDW kept the file at {0}.": "A branch guide already exists. GDW kept the file at {0}.",
-  "GDW could not save or open the branch guide: {0}": "GDW could not save or open the branch guide: {0}"
+  "GDW could not save or open the branch guide: {0}": "GDW could not save or open the branch guide: {0}",
+  "Shows the current branch and changes in the working tree.": "Shows the current branch and changes in the working tree.",
+  "GDW could not check Git status: {0}": "GDW could not check Git status: {0}",
+  "GDW could not find Git. Install Git or make it available on PATH.": "GDW could not find Git. Install Git or make it available on PATH.",
+  "Repository: {0}": "Repository: {0}",
+  "Continue": "Continue",
+  "Cancel": "Cancel",
+  "GDW: Review the Git status in the Output panel": "GDW: Review the Git status in the Output panel",
+  "The branch tracking line in git status uses cached remote information.": "The branch tracking line in git status uses cached remote information.",
+  "You are not on main. GDW recommends main as the usual starting point.": "You are not on main. GDW recommends main as the usual starting point.",
+  "Local main and main on origin point to the same commit.": "Local main and main on origin point to the same commit.",
+  "Local main and main on origin point to different commits.": "Local main and main on origin point to different commits.",
+  "GDW could not compare local main with main on origin. Check that both branches exist and origin is reachable.": "GDW could not compare local main with main on origin. Check that both branches exist and origin is reachable.",
+  "GDW: Local main is up to date with origin": "GDW: Local main is up to date with origin",
+  "GDW: Local main and origin differ": "GDW: Local main and origin differ",
+  "GDW: Could not verify main on origin": "GDW: Could not verify main on origin"
 }
