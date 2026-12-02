@@ -1,0 +1,97 @@
+{
+  "questions": [
+    {
+      "id": "apiImpact",
+      "prompt": "How does this task affect the API?",
+      "options": [
+        {
+          "id": "none",
+          "label": "No API change"
+        },
+        {
+          "id": "compatible",
+          "label": "Extend an existing API compatibly",
+          "guidance": [
+            "Preserve existing field names, types, and meanings. Check that clients tolerate the new response field."
+          ],
+          "checklist": [
+            "Verify that an existing request without the new field still succeeds."
+          ]
+        },
+        {
+          "id": "uncertain",
+          "label": "Not yet clear",
+          "checklist": [
+            "Identify affected endpoints and consumers before changing the contract."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schemaChange",
+      "prompt": "Does the database schema change?",
+      "options": [
+        {
+          "id": "no",
+          "label": "No"
+        },
+        {
+          "id": "yes",
+          "label": "Yes",
+          "aiInstructions": [
+            "Use the repository's migration mechanism to update the schema."
+          ],
+          "checklist": [
+            "Verify that the schema migration succeeds with existing records."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "existingData",
+      "prompt": "Do existing records need to be updated?",
+      "options": [
+        {
+          "id": "no",
+          "label": "No",
+          "checklist": [
+            "Verify that records saved before the change remain usable without a backfill."
+          ]
+        },
+        {
+          "id": "yes",
+          "label": "Yes",
+          "checklist": [
+            "Verify the data migration on representative synthetic records."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "referenceRequirement",
+      "prompt": "Is the supplier delivery note reference required?",
+      "modules": [
+        "receiving"
+      ],
+      "options": [
+        {
+          "id": "optional",
+          "label": "Optional",
+          "aiInstructions": [
+            "Allow a receipt to be saved without a supplier delivery note reference."
+          ],
+          "checklist": [
+            "Verify that a receipt can be saved both with and without a reference."
+          ]
+        },
+        {
+          "id": "required",
+          "label": "Required",
+          "checklist": [
+            "Verify that a new receipt without a reference is rejected."
+          ]
+        }
+      ]
+    }
+  ]
+}

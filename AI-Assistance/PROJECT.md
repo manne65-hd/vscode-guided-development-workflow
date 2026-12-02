@@ -11,6 +11,10 @@ Make development standards easy to follow without searching documentation. Help 
 - Generate a task-specific Markdown guide containing task, module, answers, base and Git update outcome, guidance and checklist.
 - Provide clear errors and cancellation. Do not silently overwrite files or change unrelated work.
 
+## Requested UI enhancement
+
+Show the module, task description and all applicable questions together in a single form inside VS Code. Use radio buttons for single-choice answers and checkboxes where multiple answers are allowed. Let developers review and edit their answers before previewing the guide.
+
 ## Example questions (not mandatory defaults)
 - Which module and task are affected?
 - UI-only change, existing API use, compatible API extension, new endpoint, breaking change, or uncertain?

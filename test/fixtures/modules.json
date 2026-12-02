@@ -1,0 +1,10 @@
+{
+  "receiving": {
+    "name": "Goods Receiving",
+    "description": "Records incoming deliveries and their references."
+  },
+  "inventory": {
+    "name": "Inventory",
+    "description": "Shows stock levels and stock movements."
+  }
+}
