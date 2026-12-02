@@ -6,6 +6,8 @@ Proposals: Guided Development Workflow (GDW), repository guided-development-work
 
 Open before implementation: precise configuration schema and path discovery; one or multiple module selection; minimal question types; base branch policy and skip rules; exact wizard sequence; guide lifecycle and collision policy; multi-root behavior (initially reject ambiguity or explicitly select); supported VS Code/VSCodium versions; testing tooling; rights clearance and licensing of any reused code; availability of name/extension identifier.
 
+Open UI enhancement: evaluate a VS Code Webview editor tab for the single-form questionnaire. Decide placement and timing separately. The prototype uses standard VS Code prompts, and the questionnaire evaluation and Markdown generation can be reused.
+
 Now: guided feature preparation. Prepare: schema evolution and later workflow phases without implementing them. Later: GitHub API, PR assistance, marketplace, external contributions only when needed.
 
 Legal: do not assume AI output is free of third-party rights. Review dependencies, preserve required notices, document known external sources, obtain approval for uncertain licenses. No public publication until rights clarified. No legal assurance is implied by these instructions.

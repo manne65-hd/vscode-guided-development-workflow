@@ -1,2 +1,6 @@
 # Local AI assistance and personal instructions
 /.ai-local/
+
+# Local dependencies and build output
+/node_modules/
+/dist/
