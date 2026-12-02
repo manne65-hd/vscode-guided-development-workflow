@@ -1,0 +1,6 @@
+{
+  "extension.displayName": "Guided Development Workflow",
+  "extension.description": "Erstellt einen Feature-Branch und speichert einen aufgabenspezifischen Leitfaden anhand eines Beispiel-Fragebogens.",
+  "command.preview.category": "GDW",
+  "command.preview.title": "Feature-Branch vorbereiten"
+}
