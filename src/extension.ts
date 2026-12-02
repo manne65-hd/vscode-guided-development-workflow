@@ -3,7 +3,7 @@ import * as vscode from "vscode";
 import { parseGuidePath, parseModuleCatalog, parseQuestionnaire } from "./configuration.js";
 import { compareMainWithOrigin, gitStatusArgs, isOnMain, readGitStatus, remoteMainArgs, type MainComparison } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
-import { GuideAlreadyExistsError, hasGitRootMarker, saveGuide } from "./save-guide.js";
+import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "./save-guide.js";
 
 const previewCommand = "gdw.previewSampleBranchGuide";
 
@@ -106,6 +106,19 @@ async function saveSampleGuide(extensionUri: vscode.Uri, output: vscode.OutputCh
     readSample(extensionUri, "branch-rules.json"),
   ]);
   const guidePath = parseGuidePath(rules);
+  const target = join(root.fsPath, guidePath);
+  const existing = await inspectGuide(root.fsPath, guidePath);
+  if (existing) {
+    const prepare = vscode.l10n.t("Prepare New Guide");
+    const action = await vscode.window.showWarningMessage(
+      vscode.l10n.t("A branch guide already exists at {0}.", target),
+      { modal: true },
+      prepare,
+    );
+    if (action !== prepare) {
+      return;
+    }
+  }
   const modules = parseModuleCatalog(catalog);
   const questions = parseQuestionnaire(rules, modules);
 
@@ -142,10 +155,11 @@ async function saveSampleGuide(extensionUri: vscode.Uri, output: vscode.OutputCh
   }
 
   const content = generateGuide({ title, module: selection.module }, questions, answers);
-  const target = join(root.fsPath, guidePath);
-  const save = vscode.l10n.t("Save Guide");
+  const save = existing ? vscode.l10n.t("Replace Existing Guide") : vscode.l10n.t("Save Guide");
   const confirmation = await vscode.window.showWarningMessage(
-    vscode.l10n.t("Save the branch guide to {0}?", target),
+    existing
+      ? vscode.l10n.t("Replace the existing branch guide at {0}?", target)
+      : vscode.l10n.t("Save the branch guide to {0}?", target),
     { modal: true },
     save,
   );
@@ -155,8 +169,12 @@ async function saveSampleGuide(extensionUri: vscode.Uri, output: vscode.OutputCh
 
   let savedPath: string;
   try {
-    savedPath = await saveGuide(root.fsPath, guidePath, content);
+    savedPath = await saveGuide(root.fsPath, guidePath, content, existing);
   } catch (error) {
+    if (error instanceof GuideChangedError) {
+      await vscode.window.showWarningMessage(vscode.l10n.t("The branch guide at {0} changed while you were answering. GDW did not replace it.", target));
+      return;
+    }
     if (error instanceof GuideAlreadyExistsError) {
       await vscode.window.showWarningMessage(vscode.l10n.t("A branch guide already exists. GDW kept the file at {0}.", target));
       return;
