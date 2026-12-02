@@ -1,11 +1,26 @@
 # Guided Development Workflow (GDW)
 
-A proposed framework-independent VS Code extension that helps developers prepare a new feature consistently, learn Git and generate task-specific guidance for humans and AI assistants.
+GDW is a framework-independent VS Code extension that guides developers through preparing a feature branch, understanding the Git checks and turning questionnaire answers into a Markdown guide for developers and AI assistants.
 
-Status: planning starter 0.1.a, extension version 0.1.0 proposed; no implementation or tests yet. Public release and MIT licensing are proposed, subject to rights clearance. No confidential third-party information belongs in this repository.
+> **Early beta.** GDW was developed with assistance from OpenAI Codex. The core workflow has automated tests and has been tried manually in a disposable repository. A full human code review is pending. Use a disposable repository to try this version.
 
-## Start here
-Read AGENTS.md and AI-Assistance/PROJECT.md, ARCHITECTURE.md, WORKFLOW.md and DECISIONS.md. Then discuss the initial implementation plan. Use a disposable Git repository and local VS Code Extension Development Host for experiments. Package as VSIX only after testing. No public release yet.
+## What works today
+
+- Checks that the working tree is clean, that `main` is checked out and that it matches the current `main` on `origin`.
+- Asks general questions before asking questions specific to the selected module. Uses the answers to generate guidance and a checklist.
+- Suggests an editable branch name such as `feature/inventory/show-stock-levels`. After confirmation, GDW creates and switches to the branch and saves the guide to `.branch-guides/BRANCH_GUIDE.md` by default.
+
+This version uses a bundled example questionnaire and module catalog. The remote comparison supports local and HTTPS remotes without interactive sign-in. Private HTTPS remotes that require a credential helper may fail verification.
+
+## Try it locally
+
+1. Open the GDW project folder in VS Code and run `npm ci`.
+2. Press `Ctrl+F5` to open the Extension Development Host.
+3. In the test window, open the root of a disposable local Git repository with a clean `main` that matches `main` on `origin`. A local bare repository can serve as `origin`.
+4. Open the Command Palette and run **GDW: Prepare Feature Branch**.
+
+Run `npm test` to build the extension and run the automated tests. Public release and the proposed MIT license are subject to approval and rights clearance. Keep confidential third-party information outside this repository.
 
 ## AI assistance
-AGENTS.md and AI-Assistance/ are shared, versioned project documentation. Optional personal instructions belong in the ignored .ai-local/ directory.
+
+[AGENTS.md](AGENTS.md) and [AI-Assistance/](AI-Assistance/) contain shared project documentation. Optional personal instructions belong in the ignored `.ai-local/` directory.
