@@ -18,15 +18,15 @@ async function localRepositoryRoot(rootMessage: string, trustMessage: string): P
   const folders = vscode.workspace.workspaceFolders;
   const root = folders?.[0]?.uri;
   if (folders?.length !== 1 || root?.scheme !== "file") {
-    await vscode.window.showWarningMessage(rootMessage);
+    void vscode.window.showWarningMessage(rootMessage);
     return;
   }
   if (!vscode.workspace.isTrusted) {
-    await vscode.window.showWarningMessage(trustMessage);
+    void vscode.window.showWarningMessage(trustMessage);
     return;
   }
   if (!(await hasGitRootMarker(root.fsPath))) {
-    await vscode.window.showWarningMessage(rootMessage);
+    void vscode.window.showWarningMessage(rootMessage);
     return;
   }
   return root;
@@ -64,7 +64,7 @@ async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Pr
       const message = baseProblemMessage(base.problem);
       output.appendLine(message);
       output.appendLine("");
-      await vscode.window.showWarningMessage(message);
+      void vscode.window.showWarningMessage(message);
       return;
     }
     output.appendLine(`> git ${remoteMainArgs.join(" ")}`);
@@ -77,7 +77,7 @@ async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Pr
       : vscode.l10n.t("GDW could not check Git status: {0}", error instanceof Error ? error.message : String(error));
     output.appendLine(message);
     output.appendLine("");
-    await vscode.window.showErrorMessage(message);
+    void vscode.window.showErrorMessage(message);
   }
 }
 
@@ -97,7 +97,7 @@ async function chooseBranchName(root: string, suggested: string): Promise<string
     if (!issue) {
       return name;
     }
-    await vscode.window.showWarningMessage(issue === "taken"
+    void vscode.window.showWarningMessage(issue === "taken"
       ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
       : vscode.l10n.t("Enter a valid Git branch name."));
     value = name;
@@ -207,7 +207,7 @@ async function prepareFeatureBranch(extensionUri: vscode.Uri, output: vscode.Out
 
   const issue = await checkFeatureBranchName(root.fsPath, branchName);
   if (issue) {
-    await vscode.window.showWarningMessage(issue === "taken"
+    void vscode.window.showWarningMessage(issue === "taken"
       ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
       : vscode.l10n.t("Enter a valid Git branch name."));
     return;
@@ -221,7 +221,7 @@ async function prepareFeatureBranch(extensionUri: vscode.Uri, output: vscode.Out
 
   const currentBase = await inspectFeatureBase(root.fsPath);
   if ("problem" in currentBase || currentBase.commit !== baseCommit) {
-    await vscode.window.showWarningMessage(baseProblemMessage(
+    void vscode.window.showWarningMessage(baseProblemMessage(
       "problem" in currentBase ? currentBase.problem : "base-changed",
     ));
     return;
@@ -240,7 +240,7 @@ async function prepareFeatureBranch(extensionUri: vscode.Uri, output: vscode.Out
         : error instanceof Error ? error.message : String(error);
     const message = vscode.l10n.t("Branch {0} was created, but GDW could not save the guide: {1}", branchName, reason);
     output.appendLine(message);
-    await vscode.window.showErrorMessage(message);
+    void vscode.window.showErrorMessage(message);
     return;
   }
   output.appendLine(vscode.l10n.t("Branch {0} was created and the guide was saved to {1}.", branchName, savedPath));
@@ -248,7 +248,7 @@ async function prepareFeatureBranch(extensionUri: vscode.Uri, output: vscode.Out
     const document = await vscode.workspace.openTextDocument(vscode.Uri.file(savedPath));
     await vscode.window.showTextDocument(document);
   } catch {
-    await vscode.window.showWarningMessage(vscode.l10n.t("Branch {0} was created and the guide was saved to {1}, but VS Code could not open it.", branchName, savedPath));
+    void vscode.window.showWarningMessage(vscode.l10n.t("Branch {0} was created and the guide was saved to {1}, but VS Code could not open it.", branchName, savedPath));
   }
 }
 
@@ -258,7 +258,7 @@ export function activate(context: vscode.ExtensionContext): void {
   let busy = false;
   context.subscriptions.push(vscode.commands.registerCommand(previewCommand, async () => {
     if (busy) {
-      await vscode.window.showWarningMessage(vscode.l10n.t("GDW is already preparing a feature branch."));
+      void vscode.window.showWarningMessage(vscode.l10n.t("GDW is already preparing a feature branch."));
       return;
     }
     busy = true;
@@ -266,7 +266,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await prepareFeatureBranch(context.extensionUri, output);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      await vscode.window.showErrorMessage(vscode.l10n.t("GDW could not prepare the feature branch: {0}", message));
+      void vscode.window.showErrorMessage(vscode.l10n.t("GDW could not prepare the feature branch: {0}", message));
     } finally {
       busy = false;
     }
