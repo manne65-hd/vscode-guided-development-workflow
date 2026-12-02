@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm, unlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { promisify } from "node:util";
+import { checkFeatureBranchName, createFeatureBranch, inspectFeatureBase, suggestFeatureBranch } from "../src/feature-branch.js";
+import { saveGuide } from "../src/save-guide.js";
+
+const git = promisify(execFile);
+
+test("branch suggestions keep text readable in kebab-case and provide a fallback", () => {
+  assert.equal(suggestFeatureBranch("Inventory", "Bestände   anzeigen"), "feature/inventory/bestaende-anzeigen");
+  assert.equal(suggestFeatureBranch("Stock_Updates", "Éditer déjà"), "feature/stock-updates/editer-deja");
+  assert.equal(suggestFeatureBranch("inventory", "!?"), "feature/inventory/task");
+});
+
+test("feature branch preflight requires current, clean main with no Git operation in progress", async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), "gdw-feature-"));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const root = join(temp, "project");
+  const remote = join(temp, "origin.git");
+  await git("git", ["init", "--initial-branch=main", root], { cwd: temp });
+  await git("git", ["init", "--bare", "--initial-branch=main", remote], { cwd: temp });
+  const commands = (args: string[]) => git("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd: root });
+  const commitArgs = ["-c", "user.name=GDW Test", "-c", "user.email=gdw@example.invalid",
+    "-c", "commit.gpgSign=false", "commit", "--allow-empty", "-m"];
+
+  assert.deepEqual(await inspectFeatureBase(root), { problem: "no-commit" });
+  await commands([...commitArgs, "Initial"]);
+  assert.deepEqual(await inspectFeatureBase(root), { problem: "unavailable" });
+  await commands(["remote", "add", "origin", remote]);
+  await commands(["push", "origin", "main"]);
+  const { stdout } = await commands(["rev-parse", "HEAD"]);
+  const commit = stdout.trim();
+  assert.deepEqual(await inspectFeatureBase(root), { commit });
+
+  const dirty = join(root, "dirty.txt");
+  await writeFile(dirty, "local untracked content");
+  assert.deepEqual(await inspectFeatureBase(root), { problem: "dirty" });
+  await unlink(dirty);
+  const marker = join(root, ".git", "CHERRY_PICK_HEAD");
+  await writeFile(marker, commit + "\n");
+  assert.deepEqual(await inspectFeatureBase(root), { problem: "operation-in-progress" });
+  await unlink(marker);
+  await commands(["switch", "--detach"]);
+  assert.deepEqual(await inspectFeatureBase(root), { problem: "not-main" });
+  await commands(["switch", "main"]);
+
+  await commands([...commitArgs, "Local change"]);
+  assert.deepEqual(await inspectFeatureBase(root), { problem: "different" });
+  await commands(["push", "origin", "main"]);
+  const base = await inspectFeatureBase(root);
+  assert.ok("commit" in base);
+  const name = "feature/inventory/show-stock";
+  assert.equal(await checkFeatureBranchName(root, "bad name"), "invalid");
+  assert.equal(await checkFeatureBranchName(root, "feature/a..b"), "invalid");
+  assert.equal(await checkFeatureBranchName(root, name), undefined);
+  assert.equal((await commands(["branch", "--show-current"])).stdout.trim(), "main");
+
+  await createFeatureBranch(root, name, base.commit);
+  assert.equal((await commands(["branch", "--show-current"])).stdout.trim(), name);
+  assert.equal((await commands(["rev-parse", "HEAD"])).stdout.trim(), base.commit);
+  assert.equal((await commands(["rev-parse", "main"])).stdout.trim(), base.commit);
+  const saved = await saveGuide(root, ".branch-guides/BRANCH_GUIDE.md", "# Feature guide\n");
+  assert.equal(await readFile(saved, "utf8"), "# Feature guide\n");
+  assert.match((await commands(["status", "--short"])).stdout, /\?\? \.branch-guides\//);
+  assert.equal(await checkFeatureBranchName(root, name), "taken");
+  assert.equal(await checkFeatureBranchName(root, "feature/inventory"), "taken");
+  assert.deepEqual(await inspectFeatureBase(root), { problem: "not-main" });
+});

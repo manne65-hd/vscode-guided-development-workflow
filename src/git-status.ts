@@ -13,7 +13,7 @@ export const remoteMainArgs = [
   "ls-remote", "--exit-code", "--upload-pack=git-upload-pack", "origin", "refs/heads/main",
 ] as const;
 
-function runGit(root: string, args: readonly string[], env?: NodeJS.ProcessEnv) {
+export function runGit(root: string, args: readonly string[], env?: NodeJS.ProcessEnv) {
   return execGit("git", [...args], {
     cwd: root,
     encoding: "utf8",
@@ -41,9 +41,9 @@ export async function isOnMain(root: string): Promise<boolean> {
 
 export type MainComparison = "same" | "different" | "unavailable";
 
-export async function compareMainWithOrigin(root: string): Promise<MainComparison> {
+export async function compareMainWithOrigin(root: string, localCommit?: string): Promise<MainComparison> {
   try {
-    const { stdout: local } = await runGit(root, ["show-ref", "--verify", "--hash", "refs/heads/main"]);
+    const local = localCommit ?? (await runGit(root, ["show-ref", "--verify", "--hash", "refs/heads/main"])).stdout.trim();
     await runGit(root, ["remote", "get-url", "origin"]);
     const { stdout: remote } = await runGit(root, remoteMainArgs, {
       ...process.env,
@@ -56,7 +56,7 @@ export async function compareMainWithOrigin(root: string): Promise<MainCompariso
     if (ref !== "refs/heads/main" || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(remoteCommit)) {
       return "unavailable";
     }
-    return local.trim() === remoteCommit ? "same" : "different";
+    return local === remoteCommit ? "same" : "different";
   } catch {
     return "unavailable";
   }
