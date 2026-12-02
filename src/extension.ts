@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import * as vscode from "vscode";
 import { parseGuidePath, parseModuleCatalog, parseQuestionnaire } from "./configuration.js";
-import { compareMainWithOrigin, gitStatusArgs, isOnMain, readGitStatus, remoteMainArgs, type MainComparison } from "./git-status.js";
+import { checkFeatureBranchName, createFeatureBranch, featureBranchArgs, inspectFeatureBase, suggestFeatureBranch, type BaseProblem } from "./feature-branch.js";
+import { gitStatusArgs, readGitStatus, remoteMainArgs } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
 import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "./save-guide.js";
 
@@ -31,32 +32,45 @@ async function localRepositoryRoot(rootMessage: string, trustMessage: string): P
   return root;
 }
 
-async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Promise<MainComparison | undefined> {
-  try {
-    output.appendLine(vscode.l10n.t("Repository: {0}", root.fsPath));
-    output.appendLine(vscode.l10n.t("Shows the current branch and changes in the working tree."));
-    output.appendLine(vscode.l10n.t("The branch tracking line in git status uses cached remote information."));
-    output.appendLine(`> git ${gitStatusArgs.join(" ")}`);
-    output.show(true);
+function baseProblemMessage(problem: BaseProblem): string {
+  const messages: Record<BaseProblem, string> = {
+    "wrong-root": vscode.l10n.t("Open the root of the local Git working tree before creating a feature branch."),
+    "not-main": vscode.l10n.t("Switch to main before creating a feature branch."),
+    "operation-in-progress": vscode.l10n.t("Finish the Git operation in progress before creating a feature branch."),
+    dirty: vscode.l10n.t("The working tree has changes. Clean it before creating a feature branch."),
+    "no-commit": vscode.l10n.t("Create an initial commit on main before creating a feature branch."),
+    different: vscode.l10n.t("Local main and main on origin differ. Synchronize main before creating a feature branch."),
+    unavailable: vscode.l10n.t("GDW could not verify main on origin. Check that origin is reachable and has a main branch."),
+    "base-changed": vscode.l10n.t("The base changed while GDW was preparing the branch. Run GDW again."),
+  };
+  return messages[problem];
+}
 
+async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Promise<string | undefined> {
+  output.appendLine(vscode.l10n.t("Repository: {0}", root.fsPath));
+  output.appendLine(vscode.l10n.t("Shows the current branch and changes in the working tree."));
+  output.appendLine(vscode.l10n.t("The branch tracking line in git status uses cached remote information."));
+  output.appendLine(`> git ${gitStatusArgs.join(" ")}`);
+  output.show(true);
+
+  try {
     const { stdout, stderr } = await readGitStatus(root.fsPath);
     output.append(stdout);
     if (stderr) {
       output.append(stderr);
     }
-    if (!(await isOnMain(root.fsPath))) {
-      output.appendLine(vscode.l10n.t("You are not on main. GDW recommends main as the usual starting point."));
+    const base = await inspectFeatureBase(root.fsPath);
+    if ("problem" in base) {
+      const message = baseProblemMessage(base.problem);
+      output.appendLine(message);
+      output.appendLine("");
+      await vscode.window.showWarningMessage(message);
+      return;
     }
     output.appendLine(`> git ${remoteMainArgs.join(" ")}`);
-    const mainComparison = await compareMainWithOrigin(root.fsPath);
-    const comparisonMessage = {
-      same: vscode.l10n.t("Local main and main on origin point to the same commit."),
-      different: vscode.l10n.t("Local main and main on origin point to different commits."),
-      unavailable: vscode.l10n.t("GDW could not compare local main with main on origin. Check that both branches exist and origin is reachable."),
-    };
-    output.appendLine(comparisonMessage[mainComparison]);
+    output.appendLine(vscode.l10n.t("Local main and main on origin point to the same commit."));
     output.appendLine("");
-    return mainComparison;
+    return base.commit;
   } catch (error) {
     const message = (error as NodeJS.ErrnoException).code === "ENOENT"
       ? vscode.l10n.t("GDW could not find Git. Install Git or make it available on PATH.")
@@ -64,11 +78,33 @@ async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Pr
     output.appendLine(message);
     output.appendLine("");
     await vscode.window.showErrorMessage(message);
-    return undefined;
   }
 }
 
-async function saveSampleGuide(extensionUri: vscode.Uri, output: vscode.OutputChannel): Promise<void> {
+async function chooseBranchName(root: string, suggested: string): Promise<string | undefined> {
+  let value = suggested;
+  while (true) {
+    const name = await vscode.window.showInputBox({
+      title: vscode.l10n.t("GDW: Choose a feature branch name"),
+      prompt: vscode.l10n.t("Edit the proposed branch name or press Enter to keep it."),
+      value,
+      validateInput: (input) => !input || /\s/u.test(input) ? vscode.l10n.t("Enter a valid Git branch name.") : undefined,
+    });
+    if (name === undefined) {
+      return undefined;
+    }
+    const issue = await checkFeatureBranchName(root, name);
+    if (!issue) {
+      return name;
+    }
+    await vscode.window.showWarningMessage(issue === "taken"
+      ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
+      : vscode.l10n.t("Enter a valid Git branch name."));
+    value = name;
+  }
+}
+
+async function prepareFeatureBranch(extensionUri: vscode.Uri, output: vscode.OutputChannel): Promise<void> {
   const root = await localRepositoryRoot(
     vscode.l10n.t("Open exactly one local Git repository at its root to save a branch guide."),
     vscode.l10n.t("Trust this workspace before saving a branch guide."),
@@ -77,22 +113,17 @@ async function saveSampleGuide(extensionUri: vscode.Uri, output: vscode.OutputCh
     return;
   }
 
-  const mainComparison = await showGitStatus(root, output);
-  if (!mainComparison) {
+  const baseCommit = await showGitStatus(root, output);
+  if (!baseCommit) {
     return;
   }
-  const statusTitle: Record<MainComparison, string> = {
-    same: vscode.l10n.t("GDW: Local main is up to date with origin"),
-    different: vscode.l10n.t("GDW: Local main and origin differ"),
-    unavailable: vscode.l10n.t("GDW: Could not verify main on origin"),
-  };
   const review = await vscode.window.showQuickPick(
     [
       { label: vscode.l10n.t("Continue"), proceed: true },
       { label: vscode.l10n.t("Cancel"), proceed: false },
     ],
     {
-      title: statusTitle[mainComparison],
+      title: vscode.l10n.t("GDW: Local main is up to date with origin"),
       placeHolder: vscode.l10n.t("GDW: Review the Git status in the Output panel"),
       ignoreFocusOut: true,
     },
@@ -154,46 +185,90 @@ async function saveSampleGuide(extensionUri: vscode.Uri, output: vscode.OutputCh
     answers.set(question.id, answer.id);
   }
 
-  const content = generateGuide({ title, module: selection.module }, questions, answers);
-  const save = existing ? vscode.l10n.t("Replace Existing Guide") : vscode.l10n.t("Save Guide");
-  const confirmation = await vscode.window.showWarningMessage(
-    existing
-      ? vscode.l10n.t("Replace the existing branch guide at {0}?", target)
-      : vscode.l10n.t("Save the branch guide to {0}?", target),
-    { modal: true },
-    save,
-  );
-  if (confirmation !== save) {
+  const branchName = await chooseBranchName(root.fsPath, suggestFeatureBranch(selection.module.id, title));
+  if (!branchName) {
     return;
   }
+
+  const create = vscode.l10n.t("Create Branch and Save Guide");
+  const confirmation = await vscode.window.showWarningMessage(
+    vscode.l10n.t("Create and switch to {0} from main at {1}?", branchName, baseCommit),
+    {
+      modal: true,
+      detail: existing
+        ? vscode.l10n.t("Guide destination: {0}. The existing guide will be replaced.", target)
+        : vscode.l10n.t("Guide destination: {0}", target),
+    },
+    create,
+  );
+  if (confirmation !== create) {
+    return;
+  }
+
+  const issue = await checkFeatureBranchName(root.fsPath, branchName);
+  if (issue) {
+    await vscode.window.showWarningMessage(issue === "taken"
+      ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
+      : vscode.l10n.t("Enter a valid Git branch name."));
+    return;
+  }
+
+  const content = generateGuide({
+    title,
+    module: selection.module,
+    git: { baseBranch: "main", baseCommit, updateOutcome: "Already up to date", branchName },
+  }, questions, answers);
+
+  const currentBase = await inspectFeatureBase(root.fsPath);
+  if ("problem" in currentBase || currentBase.commit !== baseCommit) {
+    await vscode.window.showWarningMessage(baseProblemMessage(
+      "problem" in currentBase ? currentBase.problem : "base-changed",
+    ));
+    return;
+  }
+  output.appendLine(`> git ${featureBranchArgs(branchName, baseCommit).join(" ")}`);
+  await createFeatureBranch(root.fsPath, branchName, baseCommit);
 
   let savedPath: string;
   try {
     savedPath = await saveGuide(root.fsPath, guidePath, content, existing);
   } catch (error) {
-    if (error instanceof GuideChangedError) {
-      await vscode.window.showWarningMessage(vscode.l10n.t("The branch guide at {0} changed while you were answering. GDW did not replace it.", target));
-      return;
-    }
-    if (error instanceof GuideAlreadyExistsError) {
-      await vscode.window.showWarningMessage(vscode.l10n.t("A branch guide already exists. GDW kept the file at {0}.", target));
-      return;
-    }
-    throw error;
+    const reason = error instanceof GuideChangedError
+      ? vscode.l10n.t("The branch guide at {0} changed while you were answering. GDW did not replace it.", target)
+      : error instanceof GuideAlreadyExistsError
+        ? vscode.l10n.t("A branch guide already exists. GDW kept the file at {0}.", target)
+        : error instanceof Error ? error.message : String(error);
+    const message = vscode.l10n.t("Branch {0} was created, but GDW could not save the guide: {1}", branchName, reason);
+    output.appendLine(message);
+    await vscode.window.showErrorMessage(message);
+    return;
   }
-  const document = await vscode.workspace.openTextDocument(vscode.Uri.file(savedPath));
-  await vscode.window.showTextDocument(document);
+  output.appendLine(vscode.l10n.t("Branch {0} was created and the guide was saved to {1}.", branchName, savedPath));
+  try {
+    const document = await vscode.workspace.openTextDocument(vscode.Uri.file(savedPath));
+    await vscode.window.showTextDocument(document);
+  } catch {
+    await vscode.window.showWarningMessage(vscode.l10n.t("Branch {0} was created and the guide was saved to {1}, but VS Code could not open it.", branchName, savedPath));
+  }
 }
 
 export function activate(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel("GDW");
   context.subscriptions.push(output);
+  let busy = false;
   context.subscriptions.push(vscode.commands.registerCommand(previewCommand, async () => {
+    if (busy) {
+      await vscode.window.showWarningMessage(vscode.l10n.t("GDW is already preparing a feature branch."));
+      return;
+    }
+    busy = true;
     try {
-      await saveSampleGuide(context.extensionUri, output);
+      await prepareFeatureBranch(context.extensionUri, output);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      await vscode.window.showErrorMessage(vscode.l10n.t("GDW could not save or open the branch guide: {0}", message));
+      await vscode.window.showErrorMessage(vscode.l10n.t("GDW could not prepare the feature branch: {0}", message));
+    } finally {
+      busy = false;
     }
   }));
 }
