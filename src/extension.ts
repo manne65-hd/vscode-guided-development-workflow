@@ -24,16 +24,16 @@ async function previewSampleGuide(extensionUri: vscode.Uri): Promise<void> {
       detail: module.description,
       module,
     })),
-    { title: "GDW: Choose a sample module" },
+    { title: vscode.l10n.t("GDW: Choose a sample module") },
   );
   if (!selection) {
     return;
   }
 
   const title = await vscode.window.showInputBox({
-    title: "GDW: Describe the task",
-    prompt: "Enter a short description of the feature you want to prepare.",
-    validateInput: (value) => value.trim() ? undefined : "Enter a short task description.",
+    title: vscode.l10n.t("GDW: Describe the task"),
+    prompt: vscode.l10n.t("Enter a short description of the feature you want to prepare."),
+    validateInput: (value) => value.trim() ? undefined : vscode.l10n.t("Enter a short task description."),
   });
   if (title === undefined) {
     return;
@@ -61,7 +61,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await previewSampleGuide(context.extensionUri);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      await vscode.window.showErrorMessage(`GDW could not open the sample guide: ${message}`);
+      await vscode.window.showErrorMessage(vscode.l10n.t("GDW could not open the sample guide: {0}", message));
     }
   }));
 }

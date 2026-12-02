@@ -1,19 +1,20 @@
 {
   "name": "guided-development-workflow",
-  "displayName": "Guided Development Workflow",
-  "description": "Preview task-specific development guidance using a synthetic questionnaire.",
+  "displayName": "%extension.displayName%",
+  "description": "%extension.description%",
   "version": "0.0.0",
   "private": true,
   "engines": {
     "vscode": "^1.100.0"
   },
   "main": "./dist/src/extension.js",
+  "l10n": "./l10n",
   "contributes": {
     "commands": [
       {
         "command": "gdw.previewSampleBranchGuide",
-        "category": "GDW",
-        "title": "Preview Sample Branch Guide"
+        "category": "%command.preview.category%",
+        "title": "%command.preview.title%"
       }
     ]
   },

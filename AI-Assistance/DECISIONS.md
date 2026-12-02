@@ -6,7 +6,9 @@ Proposals: Guided Development Workflow (GDW), repository guided-development-work
 
 Open before implementation: precise configuration schema and path discovery; one or multiple module selection; minimal question types; base branch policy and skip rules; exact wizard sequence; guide lifecycle and collision policy; multi-root behavior (initially reject ambiguity or explicitly select); supported VS Code/VSCodium versions; testing tooling; rights clearance and licensing of any reused code; availability of name/extension identifier.
 
-UI priority: complete the core feature preparation workflow with standard VS Code dialogs. After that, evaluate a VS Code Webview editor tab for the single-form questionnaire. Its placement remains open.
+UI priority: complete the core feature preparation workflow with standard VS Code dialogs. After that, evaluate a VS Code Webview editor tab for the single-form questionnaire. Keep Quick Picks and the form as supported interfaces backed by the same questionnaire logic. Store the interface preference in personal VS Code settings once both are available. Consider a dedicated GDW settings view when there are more settings to manage.
+
+Localization: use English as the initial language for GDW-owned UI text. Prepare dialogs, commands and future settings controls for translation as they are developed. Repository-owned questions, answers and guidance use the text supplied by the repository. The language policy for generated guide headings remains open.
 
 Deferred Git learning mode: show and explain the proposed Git commands for manual execution. Decide later whether read-only checks run automatically and whether the mode is enabled in the repository ruleset or through a checkbox in the form.
 
