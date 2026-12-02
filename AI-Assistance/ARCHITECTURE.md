@@ -8,11 +8,13 @@ Use VS Code's localization API for extension-host UI messages and package.nls.js
 
 ## Two independent inputs
 1. Application module catalog (suggested config/modules.json): stable technical IDs, display names and descriptions. The application owns this information; extension only reads it. Other projects may manually create a catalog or export their existing metadata to the supported JSON format. No PHP execution or framework-specific importers.
-2. Development questionnaire (suggested .vscode/branch-rules.json): repository-specific questions, options, rules and guidance referencing module IDs. Application runtime does not consume this file. New modules without special rules receive general questions. No hardcoded business modules. Paths and schemas remain proposals; consider configurable catalog path and JSON Schema for editor validation.
+2. Development questionnaire (suggested .vscode/branch-rules.json): repository-specific questions, options, rules and guidance referencing module IDs. Application runtime does not consume this file. General questions apply to every selected module and come before any questions specific to that module. No hardcoded business modules. Paths and schemas remain proposals; consider configurable catalog path and JSON Schema for editor validation.
 
 Illustrative module catalog: {"inventory":{"name":"Inventory","description":"Inventory operations"}}.
 
-Questionnaire: start with simple choice questions and free text where useful. Map selected options to static guidance, AI instructions and checklist items. No arbitrary expressions or executable commands. Exact schema and conditional question support to be decided before coding. Validate unknown module references, duplicate IDs and invalid configuration.
+Questionnaire: start with simple choice questions and free text where useful. Map selected options to static guidance, AI instructions and checklist items. No arbitrary expressions or executable commands. The remaining schema details and conditional question support are open. Validate unknown module references, duplicate IDs and invalid configuration.
+
+After module selection and a short task description, ask `generalQuestions` in array order, then matching entries from `questions` in array order. In the split format, use both arrays (an empty array is allowed), omit `modules` on general questions, and list at least one module ID on each module question. Rulesets with only `questions` keep their original order and treat entries without `modules` as general questions.
 
 ## Output
 Suggested BRANCH_GUIDE.md, containing task summary, module ID/name, base branch and commit, branch name, update decision/outcome/reason, answers, human guidance, AI instructions and checklist. AGENTS.md in consuming repositories should explicitly tell assistants to read the guide when present. Decide guide lifecycle before implementation (tracked versus local, collision handling and branch switching). Never silently overwrite existing guides.

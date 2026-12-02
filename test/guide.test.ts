@@ -35,7 +35,10 @@ function contextFor(moduleId: string) {
 }
 
 test("receiving guide includes a schema migration and no backfill", () => {
-  assert.equal(questionsForModule(questions, "receiving").length, 4);
+  assert.deepEqual(
+    questionsForModule(questions, "receiving").map(({ id }) => id),
+    ["apiImpact", "schemaChange", "existingData", "referenceRequirement"],
+  );
   const expected = fixture("BRANCH_GUIDE.md").replace(/\r\n/g, "\n");
   assert.equal(generateGuide(contextFor("receiving"), questions, answers), expected);
 });
@@ -68,5 +71,42 @@ test("configuration identifies an unknown module and its question", () => {
   assert.throws(
     () => parseQuestionnaire(JSON.parse(invalid), modules),
     /Question "referenceRequirement" references unknown module "recieving"/,
+  );
+});
+
+test("legacy questionnaires keep mixed question order and module filtering", () => {
+  const rules = JSON.parse(fixture("branch-rules.json"));
+  const [first, ...rest] = rules.generalQuestions;
+  const legacy = parseQuestionnaire({ questions: [first, ...rules.questions, ...rest] }, modules);
+
+  assert.deepEqual(
+    questionsForModule(legacy, "receiving").map(({ id }) => id),
+    ["apiImpact", "referenceRequirement", "schemaChange", "existingData"],
+  );
+  assert.deepEqual(
+    questionsForModule(legacy, "inventory").map(({ id }) => id),
+    ["apiImpact", "schemaChange", "existingData"],
+  );
+});
+
+test("split questionnaires reject duplicate question IDs across both groups", () => {
+  const rules = JSON.parse(fixture("branch-rules.json"));
+  rules.questions[0].id = rules.generalQuestions[0].id;
+
+  assert.throws(() => parseQuestionnaire(rules, modules), /duplicate ID "apiImpact"/);
+});
+
+test("split questionnaires reject questions in the wrong group", () => {
+  const rules = JSON.parse(fixture("branch-rules.json"));
+  const scoped = rules.questions[0];
+  const general = rules.generalQuestions[0];
+
+  assert.throws(
+    () => parseQuestionnaire({ generalQuestions: [scoped], questions: [] }, modules),
+    /General question "referenceRequirement" must not specify modules/,
+  );
+  assert.throws(
+    () => parseQuestionnaire({ generalQuestions: [], questions: [general] }, modules),
+    /Module question "apiImpact" must specify at least one module/,
   );
 });

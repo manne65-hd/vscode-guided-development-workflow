@@ -66,9 +66,9 @@ export function parseQuestionnaire(
 ): Question[] {
   const questionnaire = object(input, "Questionnaire");
   const questionIds = new Set<string>();
-  return list(questionnaire.questions, "Questionnaire.questions").map((value, index) => {
-    const question = object(value, `Question at index ${index}`);
-    const id = string(question.id, `Question at index ${index}.id`);
+  function parseQuestion(value: unknown, pathAtIndex: string): Question {
+    const question = object(value, pathAtIndex);
+    const id = string(question.id, `${pathAtIndex}.id`);
     const path = `Question "${id}"`;
     uniqueId(id, questionIds, "Questionnaire");
 
@@ -105,5 +105,27 @@ export function parseQuestionnaire(
       throw new Error(`${path} must have at least one option.`);
     }
     return { id, prompt: string(question.prompt, `${path}.prompt`), modules: moduleIds, options };
+  }
+
+  const scoped = list(questionnaire.questions, "Questionnaire.questions");
+  if (questionnaire.generalQuestions === undefined) {
+    return scoped.map((value, index) => parseQuestion(value, `questions[${index}]`));
+  }
+
+  const generalQuestions = list(questionnaire.generalQuestions, "Questionnaire.generalQuestions")
+    .map((value, index) => {
+      const question = parseQuestion(value, `generalQuestions[${index}]`);
+      if (question.modules !== undefined) {
+        throw new Error(`General question "${question.id}" must not specify modules.`);
+      }
+      return question;
+    });
+  const moduleQuestions = scoped.map((value, index) => {
+    const question = parseQuestion(value, `questions[${index}]`);
+    if (!question.modules?.length) {
+      throw new Error(`Module question "${question.id}" must specify at least one module.`);
+    }
+    return question;
   });
+  return [...generalQuestions, ...moduleQuestions];
 }
