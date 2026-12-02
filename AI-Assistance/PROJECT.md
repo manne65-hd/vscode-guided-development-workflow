@@ -11,9 +11,15 @@ Make development standards easy to follow without searching documentation. Help 
 - Generate a task-specific Markdown guide containing task, module, answers, base and Git update outcome, guidance and checklist.
 - Provide clear errors and cancellation. Do not silently overwrite files or change unrelated work.
 
-## Requested UI enhancement
+## Deferred UI enhancement
+
+Complete the core feature preparation workflow with standard VS Code dialogs before implementing the custom form.
 
 Show the module, task description and all applicable questions together in a single form inside VS Code. Use radio buttons for single-choice answers and checkboxes where multiple answers are allowed. Let developers review and edit their answers before previewing the guide.
+
+## Deferred Git learning mode
+
+Offer a mode that shows the proposed Git commands and explains their effects so developers can run the steps themselves. Develop this after the core feature preparation workflow.
 
 ## Example questions (not mandatory defaults)
 - Which module and task are affected?
