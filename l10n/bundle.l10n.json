@@ -23,5 +23,10 @@
   "GDW could not compare local main with main on origin. Check that both branches exist and origin is reachable.": "GDW could not compare local main with main on origin. Check that both branches exist and origin is reachable.",
   "GDW: Local main is up to date with origin": "GDW: Local main is up to date with origin",
   "GDW: Local main and origin differ": "GDW: Local main and origin differ",
-  "GDW: Could not verify main on origin": "GDW: Could not verify main on origin"
+  "GDW: Could not verify main on origin": "GDW: Could not verify main on origin",
+  "A branch guide already exists at {0}.": "A branch guide already exists at {0}.",
+  "Prepare New Guide": "Prepare New Guide",
+  "Replace Existing Guide": "Replace Existing Guide",
+  "Replace the existing branch guide at {0}?": "Replace the existing branch guide at {0}?",
+  "The branch guide at {0} changed while you were answering. GDW did not replace it.": "The branch guide at {0} changed while you were answering. GDW did not replace it."
 }

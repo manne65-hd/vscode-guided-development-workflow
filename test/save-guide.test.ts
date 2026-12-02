@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parseGuidePath } from "../src/configuration.js";
-import { GuideAlreadyExistsError, hasGitRootMarker, saveGuide } from "../src/save-guide.js";
+import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "../src/save-guide.js";
 
 test("the guide path defaults to the branch guides folder and accepts a custom path", () => {
   assert.equal(parseGuidePath({}), ".branch-guides/BRANCH_GUIDE.md");
@@ -68,4 +68,43 @@ test("a folder without a Git marker is handled as a non-repository", async (t) =
   assert.equal(await hasGitRootMarker(root), false);
   await mkdir(join(root, ".git"));
   assert.equal(await hasGitRootMarker(root), true);
+});
+
+test("inspecting a missing guide does not create its parent directories", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "gdw-guide-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+
+  assert.equal(await inspectGuide(root, "docs/guide.md"), undefined);
+  assert.deepEqual(await readdir(root), []);
+});
+
+test("saving can replace an explicitly observed, unchanged guide", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "gdw-guide-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const path = "docs/guide.md";
+  const saved = await saveGuide(root, path, "# Original");
+  const existing = await inspectGuide(root, path);
+  assert.ok(existing);
+  assert.equal(await readFile(saved, "utf8"), "# Original");
+
+  assert.equal(await saveGuide(root, path, "# Replacement", existing), saved);
+  assert.equal(await readFile(saved, "utf8"), "# Replacement");
+  assert.deepEqual(await readdir(join(root, "docs")), ["guide.md"]);
+});
+
+test("saving refuses replacement when the observed guide changes or disappears", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "gdw-guide-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const path = "docs/guide.md";
+  const saved = await saveGuide(root, path, "# Original");
+  const existing = await inspectGuide(root, path);
+  assert.ok(existing);
+
+  await writeFile(saved, "# Changed by someone else");
+  await assert.rejects(saveGuide(root, path, "# Replacement", existing), GuideChangedError);
+  assert.equal(await readFile(saved, "utf8"), "# Changed by someone else");
+
+  await unlink(saved);
+  await assert.rejects(saveGuide(root, path, "# Replacement", existing), GuideChangedError);
+  assert.deepEqual(await readdir(join(root, "docs")), []);
 });
