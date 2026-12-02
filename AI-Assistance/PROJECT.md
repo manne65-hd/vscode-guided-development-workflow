@@ -1,0 +1,24 @@
+# Project brief
+
+## Purpose
+Make development standards easy to follow without searching documentation. Help Git beginners understand what happens and why. Remind developers of relevant decisions before implementation, rather than thinking for them. Support humans and different AI assistants equally. Standards belong in versioned repository configuration, not hardcoded extension logic.
+
+## First usable version
+- Start a guided feature branch from a suitable base; explain Git actions.
+- Read a repository's application module catalog and separate development questionnaire.
+- Ask general and module-specific questions; answers select guidance, implementation instructions and acceptance criteria.
+- Suggest a conventional branch name, confirm the plan, safely create and switch to the branch.
+- Generate a task-specific Markdown guide containing task, module, answers, base and Git update outcome, guidance and checklist.
+- Provide clear errors and cancellation. Do not silently overwrite files or change unrelated work.
+
+## Example questions (not mandatory defaults)
+- Which module and task are affected?
+- UI-only change, existing API use, compatible API extension, new endpoint, breaking change, or uncertain?
+- New permissions? Schema changes? Existing data migration? These last two are independent.
+- Changed semantics or existing behavior? Regression tests needed?
+- Other repositories affected? Audit requirements? New third-party dependencies or copied code?
+
+Example guidance: preserve existing field names, types, meanings and enum semantics; additive response fields can be compatible if consumers tolerate them. Coordinate API contracts and deployment dependencies. Prefer small, short-lived branches and early integration, not arbitrary deadlines. Review licenses and required notices before adding dependencies.
+
+## Non-goals
+No universal workflow engine, framework-specific importers, GitHub integration, PR automation, graphical configuration editor, automatic merges or AI-provider integration. Future phases only if real demand arises. The extension assists; CI, repository protection and reviews enforce rules.

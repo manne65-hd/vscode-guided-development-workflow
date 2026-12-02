@@ -1,0 +1,17 @@
+# Architecture proposal
+
+TypeScript VS Code extension, framework-neutral, no application runtime dependency. Use standard VS Code dialogs initially. Separate configuration parsing/validation, questionnaire evaluation, Git adapter, Markdown generation and UI orchestration to permit unit testing. Avoid unnecessary abstractions.
+
+## Two independent inputs
+1. Application module catalog (suggested config/modules.json): stable technical IDs, display names and descriptions. The application owns this information; extension only reads it. Other projects may manually create a catalog or export their existing metadata to the supported JSON format. No PHP execution or framework-specific importers.
+2. Development questionnaire (suggested .vscode/branch-rules.json): repository-specific questions, options, rules and guidance referencing module IDs. Application runtime does not consume this file. New modules without special rules receive general questions. No hardcoded business modules. Paths and schemas remain proposals; consider configurable catalog path and JSON Schema for editor validation.
+
+Illustrative module catalog: {"inventory":{"name":"Inventory","description":"Inventory operations"}}.
+
+Questionnaire: start with simple choice questions and free text where useful. Map selected options to static guidance, AI instructions and checklist items. No arbitrary expressions or executable commands. Exact schema and conditional question support to be decided before coding. Validate unknown module references, duplicate IDs and invalid configuration.
+
+## Output
+Suggested BRANCH_GUIDE.md, containing task summary, module ID/name, base branch and commit, branch name, update decision/outcome/reason, answers, human guidance, AI instructions and checklist. AGENTS.md in consuming repositories should explicitly tell assistants to read the guide when present. Decide guide lifecycle before implementation (tracked versus local, collision handling and branch switching). Never silently overwrite existing guides.
+
+## Security and Git
+Use argument-array process invocation (execFile/spawn without shell), validate branch names with git check-ref-format --branch and constrain output paths to the repository. Respect workspace trust. Verify selected repository, current branch, clean working tree, upstream and operation state. Handle detached HEAD, conflicts, existing branches and failed updates. Prefer explicit fast-forward-only update, never automatic merge/rebase/stash/reset. Revalidate state before mutation; load current configuration after base update. No credentials in logs or guides. Test cancellation and partial failures. Exact base branch policy and skip-update policy remain open.
