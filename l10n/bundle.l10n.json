@@ -3,5 +3,10 @@
   "GDW: Describe the task": "GDW: Describe the task",
   "Enter a short description of the feature you want to prepare.": "Enter a short description of the feature you want to prepare.",
   "Enter a short task description.": "Enter a short task description.",
-  "GDW could not open the sample guide: {0}": "GDW could not open the sample guide: {0}"
+  "Open exactly one local Git repository at its root to save a branch guide.": "Open exactly one local Git repository at its root to save a branch guide.",
+  "Trust this workspace before saving a branch guide.": "Trust this workspace before saving a branch guide.",
+  "Save the branch guide to {0}?": "Save the branch guide to {0}?",
+  "Save Guide": "Save Guide",
+  "A branch guide already exists. GDW kept the file at {0}.": "A branch guide already exists. GDW kept the file at {0}.",
+  "GDW could not save or open the branch guide: {0}": "GDW could not save or open the branch guide: {0}"
 }
