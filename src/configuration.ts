@@ -1,3 +1,5 @@
+import { defaultGuidePath, guidePathParts } from "./guide-path.js";
+
 type Module = {
   id: string;
   name: string;
@@ -58,6 +60,16 @@ export function parseModuleCatalog(input: unknown): Map<string, Module> {
     });
   }
   return modules;
+}
+
+export function parseGuidePath(input: unknown): string {
+  const { guidePath } = object(input, "Questionnaire");
+  if (guidePath === undefined) {
+    return defaultGuidePath;
+  }
+  const path = string(guidePath, "Questionnaire.guidePath");
+  guidePathParts(path);
+  return path;
 }
 
 export function parseQuestionnaire(

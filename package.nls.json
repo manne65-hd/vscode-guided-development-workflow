@@ -1,6 +1,6 @@
 {
   "extension.displayName": "Guided Development Workflow",
-  "extension.description": "Preview task-specific development guidance using a synthetic questionnaire.",
+  "extension.description": "Generate and save task-specific development guidance using a synthetic questionnaire.",
   "command.preview.category": "GDW",
-  "command.preview.title": "Preview Sample Branch Guide"
+  "command.preview.title": "Save Sample Branch Guide"
 }
