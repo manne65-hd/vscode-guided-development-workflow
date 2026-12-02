@@ -1,6 +1,10 @@
 # Architecture proposal
 
-TypeScript VS Code extension, framework-neutral, no application runtime dependency. Use standard VS Code dialogs initially. Separate configuration parsing/validation, questionnaire evaluation, Git adapter, Markdown generation and UI orchestration to permit unit testing. Avoid unnecessary abstractions.
+TypeScript VS Code extension, framework-neutral, no application runtime dependency. Use standard VS Code dialogs initially. Keep questionnaire evaluation and guide generation shared when the Webview form is added. Separate configuration parsing/validation, questionnaire evaluation, Git adapter, Markdown generation and UI orchestration to permit unit testing. Avoid unnecessary abstractions.
+
+## UI localization
+
+Use VS Code's localization API for extension-host UI messages and package.nls.json for manifest labels. See [the translation notes](../l10n/README.md) for the file layout. Keep VS Code APIs out of questionnaire evaluation and Markdown generation.
 
 ## Two independent inputs
 1. Application module catalog (suggested config/modules.json): stable technical IDs, display names and descriptions. The application owns this information; extension only reads it. Other projects may manually create a catalog or export their existing metadata to the supported JSON format. No PHP execution or framework-specific importers.

@@ -15,6 +15,8 @@ Make development standards easy to follow without searching documentation. Help 
 
 Complete the core feature preparation workflow with standard VS Code dialogs before implementing the custom form.
 
+Keep the keyboard-driven Quick Pick workflow available alongside the future form. Let each developer choose the interface in their personal VS Code settings.
+
 Show the module, task description and all applicable questions together in a single form inside VS Code. Use radio buttons for single-choice answers and checkboxes where multiple answers are allowed. Let developers review and edit their answers before previewing the guide.
 
 ## Deferred Git learning mode
