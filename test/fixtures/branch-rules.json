@@ -1,5 +1,5 @@
 {
-  "questions": [
+  "generalQuestions": [
     {
       "id": "apiImpact",
       "prompt": "How does this task affect the API?",
@@ -66,7 +66,9 @@
           ]
         }
       ]
-    },
+    }
+  ],
+  "questions": [
     {
       "id": "referenceRequirement",
       "prompt": "Is the supplier delivery note reference required?",
