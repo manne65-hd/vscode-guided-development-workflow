@@ -1,18 +1,12 @@
 import { join } from "node:path";
 import * as vscode from "vscode";
-import { parseGuidePath, parseModuleCatalog, parseQuestionnaire } from "./configuration.js";
+import { loadProjectConfiguration, ProjectConfigurationError } from "./configuration.js";
 import { checkFeatureBranchName, createFeatureBranch, featureBranchArgs, inspectFeatureBase, suggestFeatureBranch, type BaseProblem } from "./feature-branch.js";
 import { gitStatusArgs, readGitStatus, remoteMainArgs } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
 import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "./save-guide.js";
 
 const previewCommand = "gdw.previewSampleBranchGuide";
-
-async function readSample(extensionUri: vscode.Uri, name: string): Promise<unknown> {
-  const uri = vscode.Uri.joinPath(extensionUri, "test", "fixtures", name);
-  const bytes = await vscode.workspace.fs.readFile(uri);
-  return JSON.parse(Buffer.from(bytes).toString("utf8"));
-}
 
 async function localRepositoryRoot(rootMessage: string, trustMessage: string): Promise<vscode.Uri | undefined> {
   const folders = vscode.workspace.workspaceFolders;
@@ -104,7 +98,7 @@ async function chooseBranchName(root: string, suggested: string): Promise<string
   }
 }
 
-async function prepareFeatureBranch(extensionUri: vscode.Uri, output: vscode.OutputChannel): Promise<void> {
+async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void> {
   const root = await localRepositoryRoot(
     vscode.l10n.t("Open exactly one local Git repository at its root to save a branch guide."),
     vscode.l10n.t("Trust this workspace before saving a branch guide."),
@@ -132,11 +126,7 @@ async function prepareFeatureBranch(extensionUri: vscode.Uri, output: vscode.Out
     return;
   }
 
-  const [catalog, rules] = await Promise.all([
-    readSample(extensionUri, "modules.json"),
-    readSample(extensionUri, "branch-rules.json"),
-  ]);
-  const guidePath = parseGuidePath(rules);
+  const { guidePath, modules, questions } = await loadProjectConfiguration(root.fsPath);
   const target = join(root.fsPath, guidePath);
   const existing = await inspectGuide(root.fsPath, guidePath);
   if (existing) {
@@ -150,16 +140,13 @@ async function prepareFeatureBranch(extensionUri: vscode.Uri, output: vscode.Out
       return;
     }
   }
-  const modules = parseModuleCatalog(catalog);
-  const questions = parseQuestionnaire(rules, modules);
-
   const selection = await vscode.window.showQuickPick(
     [...modules.values()].map((module) => ({
       label: module.name,
       detail: module.description,
       module,
     })),
-    { title: vscode.l10n.t("GDW: Choose a sample module") },
+    { title: vscode.l10n.t("GDW: Choose a module") },
   );
   if (!selection) {
     return;
@@ -263,8 +250,19 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     busy = true;
     try {
-      await prepareFeatureBranch(context.extensionUri, output);
+      await prepareFeatureBranch(output);
     } catch (error) {
+      if (error instanceof ProjectConfigurationError) {
+        const { file, problem, message } = error;
+        const messages = {
+          missing: vscode.l10n.t("Configuration file not found: {0}.", file),
+          unreadable: vscode.l10n.t("GDW could not read {0} as a file inside the repository.", file),
+          "invalid-json": vscode.l10n.t("Configuration file {0} contains invalid JSON.", file),
+          invalid: vscode.l10n.t("Invalid configuration in {0}: {1}", file, message),
+        };
+        void vscode.window.showErrorMessage(messages[problem]);
+        return;
+      }
       const message = error instanceof Error ? error.message : String(error);
       void vscode.window.showErrorMessage(vscode.l10n.t("GDW could not prepare the feature branch: {0}", message));
     } finally {

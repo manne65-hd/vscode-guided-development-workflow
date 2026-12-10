@@ -2,9 +2,11 @@
 
 Agreed principles: generic framework-independent extension; two separate repository-owned configuration inputs; application module catalog is authoritative for module metadata; questionnaire is development-only; dynamic answer-dependent guidance; initial scope feature preparation; avoid overengineering; no confidential third-party content in public project.
 
-Proposals: Guided Development Workflow (GDW), repository guided-development-workflow, version 0.1.0, TypeScript, English public docs/code, MIT license subject to clearance, config/modules.json, .vscode/branch-rules.json, BRANCH_GUIDE.md, JSON Schema, fast-forward-only Git update, VSIX distribution initially.
+Proposals: Guided Development Workflow (GDW), repository guided-development-workflow, version 0.1.0, TypeScript, English public docs/code, MIT license subject to clearance, BRANCH_GUIDE.md, JSON Schema, fast-forward-only Git update, VSIX distribution initially.
 
-Open before implementation: precise configuration schema and path discovery; one or multiple module selection; minimal question types; base branch policy and skip rules; exact wizard sequence; guide lifecycle and collision policy; multi-root behavior (initially reject ambiguity or explicitly select); supported VS Code/VSCodium versions; testing tooling; rights clearance and licensing of any reused code; availability of name/extension identifier.
+Open before implementation: remaining configuration schema details; one or multiple module selection; minimal question types; base branch policy and skip rules; exact wizard sequence; guide lifecycle and collision policy; multi-root behavior (initially reject ambiguity or explicitly select); supported VS Code/VSCodium versions; testing tooling; rights clearance and licensing of any reused code; availability of name/extension identifier.
+
+Configuration paths: load the application module catalog from `config/modules.json` and the questionnaire from `.vscode/branch-rules.json`, relative to the opened repository root.
 
 UI priority: complete the core feature preparation workflow with standard VS Code dialogs. After that, evaluate a VS Code Webview editor tab for the single-form questionnaire. Keep Quick Picks and the form as supported interfaces backed by the same questionnaire logic. Store the interface preference in personal VS Code settings once both are available. Consider a dedicated GDW settings view when there are more settings to manage.
 
