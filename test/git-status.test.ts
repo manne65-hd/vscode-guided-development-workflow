@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
+import { compileFunction } from "node:vm";
 import { compareMainWithOrigin, isOnMain, readGitStatus } from "../src/git-status.js";
 
 test("Git status reports the branch and untracked files in the selected repository", async (t) => {
@@ -65,4 +67,45 @@ test("comparison queries origin live without updating remote-tracking refs", asy
 
   const changedRef = await git("git", tracking, { cwd: project });
   assert.equal(changedRef.stdout, originalRef.stdout);
+});
+
+test("HTTPS verification uses Git's existing helper outside the repository without prompting", async () => {
+  const localCommit = "a".repeat(40);
+  const remoteUrl = "https://example.invalid/team/private-dummy.git";
+  const root = join(tmpdir(), "gdw-synthetic-repository");
+  const calls: { args: string[]; cwd: string; env?: NodeJS.ProcessEnv }[] = [];
+  let remoteAvailable = true;
+  const run = async (_file: string, args: string[], options: { cwd: string; env?: NodeJS.ProcessEnv }) => {
+    calls.push({ args, ...options });
+    if (args[0] === "remote") {
+      return { stdout: remoteUrl + "\n" };
+    }
+    if (!remoteAvailable) {
+      throw new Error("No saved credential");
+    }
+    return { stdout: localCommit + "\trefs/heads/main\n" };
+  };
+
+  const modulePath = require.resolve("../src/git-status.js");
+  const exported: typeof import("../src/git-status.js") = {} as typeof import("../src/git-status.js");
+  const init = compileFunction(readFileSync(modulePath, "utf8"), ["exports", "require"]);
+  init(exported, (id: string) => id === "node:util" ? { promisify: () => run } : require(id));
+
+  assert.equal(await exported.compareMainWithOrigin(root, localCommit), "same");
+  const [discovery, remote] = calls;
+  assert.equal(discovery.cwd, root);
+  assert.notEqual(remote.cwd, root);
+  assert.ok(remote.args.includes(remoteUrl));
+  assert.ok(remote.args.includes("refs/heads/main"));
+  assert.ok(remote.args.includes("credential.interactive=false"));
+  assert.ok(!remote.args.includes("credential.helper="));
+  assert.equal(remote.env?.GIT_TERMINAL_PROMPT, "0");
+  assert.equal(remote.env?.GCM_INTERACTIVE, "false");
+  assert.equal(remote.env?.GIT_ALLOW_PROTOCOL, "https");
+  assert.equal(remote.env?.GIT_DIR, undefined);
+  await assert.rejects(access(remote.cwd), { code: "ENOENT" });
+
+  remoteAvailable = false;
+  assert.equal(await exported.compareMainWithOrigin(root, localCommit), "unavailable");
+  await assert.rejects(access(calls[3].cwd), { code: "ENOENT" });
 });
