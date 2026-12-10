@@ -1,3 +1,5 @@
+import { readFile, realpath } from "node:fs/promises";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { defaultGuidePath, guidePathParts } from "./guide-path.js";
 
 type Module = {
@@ -140,4 +142,61 @@ export function parseQuestionnaire(
     return question;
   });
   return [...generalQuestions, ...moduleQuestions];
+}
+
+const moduleCatalogPath = "config/modules.json";
+const branchRulesPath = ".vscode/branch-rules.json";
+
+export class ProjectConfigurationError extends Error {
+  constructor(
+    readonly file: string,
+    readonly problem: "missing" | "unreadable" | "invalid-json" | "invalid",
+    message?: string,
+  ) {
+    super(message);
+  }
+}
+
+async function readProjectJson(root: string, file: string): Promise<unknown> {
+  let text: string;
+  try {
+    const target = await realpath(join(root, file));
+    const fromRoot = relative(root, target);
+    if (isAbsolute(fromRoot) || fromRoot === ".." || fromRoot.startsWith(".." + sep)) {
+      throw new ProjectConfigurationError(file, "unreadable");
+    }
+    text = await readFile(target, "utf8");
+  } catch (error) {
+    if (error instanceof ProjectConfigurationError) {
+      throw error;
+    }
+    const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
+    throw new ProjectConfigurationError(file, missing ? "missing" : "unreadable");
+  }
+
+  try {
+    return JSON.parse(text.replace(/^\uFEFF/, ""));
+  } catch {
+    throw new ProjectConfigurationError(file, "invalid-json");
+  }
+}
+
+function validateProjectFile<T>(file: string, validate: () => T): T {
+  try {
+    return validate();
+  } catch (error) {
+    throw new ProjectConfigurationError(file, "invalid", error instanceof Error ? error.message : String(error));
+  }
+}
+
+export async function loadProjectConfiguration(root: string) {
+  const repositoryRoot = await realpath(root);
+  const catalog = await readProjectJson(repositoryRoot, moduleCatalogPath);
+  const modules = validateProjectFile(moduleCatalogPath, () => parseModuleCatalog(catalog));
+  const rules = await readProjectJson(repositoryRoot, branchRulesPath);
+  return validateProjectFile(branchRulesPath, () => ({
+    modules,
+    questions: parseQuestionnaire(rules, modules),
+    guidePath: parseGuidePath(rules),
+  }));
 }

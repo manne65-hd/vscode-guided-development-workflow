@@ -10,7 +10,9 @@ GDW is a framework-independent VS Code extension that guides developers through 
 - Asks general questions before asking questions specific to the selected module. Uses the answers to generate guidance and a checklist.
 - Suggests an editable branch name such as `feature/inventory/show-stock-levels`. After confirmation, GDW creates and switches to the branch and saves the guide to `.branch-guides/BRANCH_GUIDE.md` by default.
 
-This version uses a bundled example questionnaire and module catalog. The remote comparison supports local and HTTPS remotes. For private HTTPS repositories, Git can use an existing credential helper configured at the user or system level. If Git needs an interactive sign-in, GDW reports that the comparison could not be verified. Authenticate through your usual Git workflow and try again.
+GDW reads its configuration from the opened repository root. Add the module catalog at `config/modules.json` and the questionnaire at `.vscode/branch-rules.json`. To try GDW, copy the example files from [test/fixtures](test/fixtures) to those paths in your disposable repository, then commit and push them on `main`.
+
+The remote comparison supports local and HTTPS remotes. For private HTTPS repositories, Git can use an existing credential helper configured at the user or system level. If Git needs an interactive sign-in, GDW reports that the comparison could not be verified. Authenticate through your usual Git workflow and try again.
 
 ## Try it locally
 
