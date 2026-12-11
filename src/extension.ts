@@ -6,6 +6,7 @@ import { gitStatusArgs, readGitStatus, remoteMainArgs } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
 import { branchHistoryGuidePath } from "./guide-path.js";
 import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "./save-guide.js";
+import * as ui from "./quick-pick-ui.js";
 
 const previewCommand = "gdw.previewSampleBranchGuide";
 
@@ -13,15 +14,15 @@ async function localRepositoryRoot(rootMessage: string, trustMessage: string): P
   const folders = vscode.workspace.workspaceFolders;
   const root = folders?.[0]?.uri;
   if (folders?.length !== 1 || root?.scheme !== "file") {
-    void vscode.window.showWarningMessage(rootMessage);
+    ui.warn(rootMessage);
     return;
   }
   if (!vscode.workspace.isTrusted) {
-    void vscode.window.showWarningMessage(trustMessage);
+    ui.warn(trustMessage);
     return;
   }
   if (!(await hasGitRootMarker(root.fsPath))) {
-    void vscode.window.showWarningMessage(rootMessage);
+    ui.warn(rootMessage);
     return;
   }
   return root;
@@ -54,37 +55,32 @@ function hasUnsavedFiles(root: string): boolean {
 async function offerSwitchToMain(root: string, branch: string, output: vscode.OutputChannel): Promise<void> {
   const unsaved = vscode.l10n.t("Save or close unsaved files in this repository before switching to main.");
   if (hasUnsavedFiles(root)) {
-    void vscode.window.showWarningMessage(unsaved);
+    ui.warn(unsaved);
     return;
   }
-  const action = vscode.l10n.t("Switch to main");
-  const answer = await vscode.window.showInformationMessage(
-    vscode.l10n.t("The working tree on {0} is clean. Switch to local main?", branch),
-    { modal: true },
-    action,
-  );
-  if (answer !== action) {
+  const answer = await ui.confirmSwitchToMain(branch);
+  if (!answer) {
     return;
   }
   if (hasUnsavedFiles(root)) {
-    void vscode.window.showWarningMessage(unsaved);
+    ui.warn(unsaved);
     return;
   }
 
   try {
     const problem = await switchToMain(root, branch);
     if (problem) {
-      void vscode.window.showWarningMessage(baseProblemMessage(problem));
+      ui.warn(baseProblemMessage(problem));
       return;
     }
     output.appendLine(`> git ${switchToMainArgs.join(" ")}`);
     const message = vscode.l10n.t("Switched to local main. Run GDW again to prepare a branch.");
     output.appendLine(message);
-    void vscode.window.showInformationMessage(message);
+    ui.inform(message);
   } catch (error) {
     const message = vscode.l10n.t("GDW could not switch to main: {0}", error instanceof Error ? error.message : String(error));
     output.appendLine(message);
-    void vscode.window.showErrorMessage(message);
+    ui.error(message);
   }
 }
 
@@ -112,7 +108,7 @@ async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Pr
         : baseProblemMessage(base.problem);
       output.appendLine(message);
       output.appendLine("");
-      void vscode.window.showWarningMessage(message);
+      ui.warn(message);
       return;
     }
     output.appendLine(`> git ${remoteMainArgs.join(" ")}`);
@@ -125,19 +121,14 @@ async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Pr
       : vscode.l10n.t("GDW could not check Git status: {0}", error instanceof Error ? error.message : String(error));
     output.appendLine(message);
     output.appendLine("");
-    void vscode.window.showErrorMessage(message);
+    ui.error(message);
   }
 }
 
 async function chooseBranchName(root: string, prefix: string, suggested: string): Promise<string | undefined> {
   let value = suggested;
   while (true) {
-    const suffix = await vscode.window.showInputBox({
-      title: vscode.l10n.t("GDW: Choose a feature branch name"),
-      prompt: vscode.l10n.t("Edit the branch name after the fixed prefix {0}.", prefix),
-      value,
-      validateInput: (input) => !input || /\s/u.test(input) ? vscode.l10n.t("Enter a valid Git branch name.") : undefined,
-    });
+    const suffix = await ui.inputBranchSuffix(prefix, value);
     if (suffix === undefined) {
       return undefined;
     }
@@ -148,12 +139,12 @@ async function chooseBranchName(root: string, prefix: string, suggested: string)
         branchHistoryGuidePath(name, new Date());
         return name;
       } catch {
-        void vscode.window.showWarningMessage(vscode.l10n.t("Choose a branch name that can be used as an archive filename."));
+        ui.warn(vscode.l10n.t("Choose a branch name that can be used as an archive filename."));
         value = suffix;
         continue;
       }
     }
-    void vscode.window.showWarningMessage(issue === "taken"
+    ui.warn(issue === "taken"
       ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
       : vscode.l10n.t("Enter a valid Git branch name."));
     value = suffix;
@@ -173,104 +164,60 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
   if (!baseCommit) {
     return;
   }
-  const review = await vscode.window.showQuickPick(
-    [
-      { label: vscode.l10n.t("Continue"), proceed: true },
-      { label: vscode.l10n.t("Cancel"), proceed: false },
-    ],
-    {
-      title: vscode.l10n.t("GDW: Local main is up to date with origin"),
-      placeHolder: vscode.l10n.t("GDW: Review the Git status in the Output panel"),
-      ignoreFocusOut: true,
-    },
-  );
-  if (!review?.proceed) {
+  const review = await ui.reviewGitStatus();
+  if (!review) {
     return;
   }
 
   const { guidePath, modules, questions, branchPrefixes } = await loadProjectConfiguration(root.fsPath);
   let prefix = defaultBranchPrefix;
   if (branchPrefixes) {
-    const task = await vscode.window.showQuickPick(
-      branchPrefixes.map(({ prefix, label, description }) => ({
-        label,
-        description: prefix,
-        detail: description,
-        prefix,
-      })),
-      { title: vscode.l10n.t("GDW: What kind of task is this?") },
-    );
+    const task = await ui.selectPrefix(branchPrefixes);
     if (!task) {
       return;
     }
-    prefix = task.prefix;
+    prefix = task;
   }
   const target = join(root.fsPath, guidePath);
   const existing = await inspectGuide(root.fsPath, guidePath);
   if (existing) {
-    const prepare = vscode.l10n.t("Prepare New Guide");
-    const action = await vscode.window.showWarningMessage(
-      vscode.l10n.t("A branch guide already exists at {0}.", target),
-      { modal: true },
-      prepare,
-    );
-    if (action !== prepare) {
+    const action = await ui.confirmPrepareNewGuide(target);
+    if (!action) {
       return;
     }
   }
-  const selection = await vscode.window.showQuickPick(
-    [...modules.values()].map((module) => ({
-      label: module.name,
-      detail: module.description,
-      module,
-    })),
-    { title: vscode.l10n.t("GDW: Choose a module") },
-  );
-  if (!selection) {
+  const module = await ui.selectModule(modules);
+  if (!module) {
     return;
   }
 
-  const { module } = selection;
   let submoduleId: string | undefined;
   let guideModule: Parameters<typeof generateGuide>[0]["module"] = module;
   if (module.submodules?.length) {
-    const child = await vscode.window.showQuickPick(
-      module.submodules.map((submodule) => ({
-        label: submodule.name,
-        detail: submodule.description,
-        submodule,
-      })),
-      { title: vscode.l10n.t("GDW: Choose a submodule of {0}", module.name) },
-    );
+    const child = await ui.selectSubmodule(module, module.submodules);
     if (!child) {
       return;
     }
-    submoduleId = child.submodule.id;
+    submoduleId = child.id;
     guideModule = {
       id: `${module.id}/${submoduleId}`,
-      name: `${module.name} / ${child.submodule.name}`,
+      name: `${module.name} / ${child.name}`,
       parentId: module.id,
     };
   }
 
-  const title = await vscode.window.showInputBox({
-    title: vscode.l10n.t("GDW: Describe the task"),
-    prompt: vscode.l10n.t("Enter a short description of the feature you want to prepare."),
-    validateInput: (value) => value.trim() ? undefined : vscode.l10n.t("Enter a short task description."),
-  });
+  const title = await ui.inputTaskTitle();
   if (title === undefined) {
     return;
   }
 
   const answers = new Map<string, string>();
   for (const question of questionsForModule(questions, guideModule.id, guideModule.parentId)) {
-    const answer = await vscode.window.showQuickPick(question.options, {
-      title: question.prompt,
-    });
+    const answer = await ui.selectAnswer(question);
     if (!answer) {
       return;
     }
-    answers.set(question.id, answer.id);
+    answers.set(question.id, answer);
   }
 
   const suffix = suggestBranchSuffix(module.id, title, submoduleId);
@@ -279,24 +226,14 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
     return;
   }
 
-  const create = vscode.l10n.t("Create Branch and Save Guide");
-  const confirmation = await vscode.window.showWarningMessage(
-    vscode.l10n.t("Create and switch to {0} from main at {1}?", branchName, baseCommit),
-    {
-      modal: true,
-      detail: existing
-        ? vscode.l10n.t("Guide destination: {0}. The existing guide will be replaced.", target)
-        : vscode.l10n.t("Guide destination: {0}", target),
-    },
-    create,
-  );
-  if (confirmation !== create) {
+  const confirmation = await ui.confirmCreateBranch(branchName, baseCommit, target, existing !== undefined);
+  if (!confirmation) {
     return;
   }
 
   const issue = await checkFeatureBranchName(root.fsPath, branchName);
   if (issue) {
-    void vscode.window.showWarningMessage(issue === "taken"
+    ui.warn(issue === "taken"
       ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
       : vscode.l10n.t("Enter a valid Git branch name."));
     return;
@@ -310,7 +247,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
 
   const currentBase = await inspectFeatureBase(root.fsPath);
   if ("problem" in currentBase || currentBase.commit !== baseCommit) {
-    void vscode.window.showWarningMessage(baseProblemMessage(
+    ui.warn(baseProblemMessage(
       "problem" in currentBase ? currentBase.problem : "base-changed",
     ));
     return;
@@ -329,7 +266,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
         : error instanceof Error ? error.message : String(error);
     const message = vscode.l10n.t("Branch {0} was created, but GDW could not save the guide: {1}", branchName, reason);
     output.appendLine(message);
-    void vscode.window.showErrorMessage(message);
+    ui.error(message);
     return;
   }
   output.appendLine(vscode.l10n.t("Branch {0} was created and the guide was saved to {1}.", branchName, savedPath));
@@ -342,14 +279,13 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
     const reason = error instanceof Error ? error.message : String(error);
     const message = vscode.l10n.t("The branch guide was saved, but GDW could not save the archive copy: {0}", reason);
     output.appendLine(message);
-    void vscode.window.showWarningMessage(message);
+    ui.warn(message);
   }
 
   try {
-    const document = await vscode.workspace.openTextDocument(vscode.Uri.file(savedPath));
-    await vscode.window.showTextDocument(document);
+    await ui.openGuide(savedPath);
   } catch {
-    void vscode.window.showWarningMessage(vscode.l10n.t("Branch {0} was created and the guide was saved to {1}, but VS Code could not open it.", branchName, savedPath));
+    ui.warn(vscode.l10n.t("Branch {0} was created and the guide was saved to {1}, but VS Code could not open it.", branchName, savedPath));
   }
 }
 
@@ -359,7 +295,7 @@ export function activate(context: vscode.ExtensionContext): void {
   let busy = false;
   context.subscriptions.push(vscode.commands.registerCommand(previewCommand, async () => {
     if (busy) {
-      void vscode.window.showWarningMessage(vscode.l10n.t("GDW is already preparing a feature branch."));
+      ui.warn(vscode.l10n.t("GDW is already preparing a feature branch."));
       return;
     }
     busy = true;
@@ -374,11 +310,11 @@ export function activate(context: vscode.ExtensionContext): void {
           "invalid-json": vscode.l10n.t("Configuration file {0} contains invalid JSONC.", file),
           invalid: vscode.l10n.t("Invalid configuration in {0}: {1}", file, message),
         };
-        void vscode.window.showErrorMessage(messages[problem]);
+        ui.error(messages[problem]);
         return;
       }
       const message = error instanceof Error ? error.message : String(error);
-      void vscode.window.showErrorMessage(vscode.l10n.t("GDW could not prepare the feature branch: {0}", message));
+      ui.error(vscode.l10n.t("GDW could not prepare the feature branch: {0}", message));
     } finally {
       busy = false;
     }

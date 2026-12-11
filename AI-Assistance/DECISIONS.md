@@ -10,6 +10,8 @@ Configuration paths: load the application module catalog from `config/gdw/module
 
 UI priority: complete the core feature preparation workflow with standard VS Code dialogs. After that, evaluate a VS Code Webview editor tab for the single-form questionnaire. Keep Quick Picks and the form as supported interfaces backed by the same questionnaire logic. Store the interface preference in personal VS Code settings once both are available. Consider a dedicated GDW settings view when there are more settings to manage.
 
+Quick Pick refactor: extract the existing VS Code dialogs before adding the Webview. This gives both interfaces a shared workflow for Git checks, question selection, branch creation and saving, so the two interfaces can evolve without duplicating those decisions. The refactor preserves the existing Quick Pick sequence and cancellation points.
+
 Localization: use English as the initial language for GDW-owned UI text. Prepare dialogs, commands and future settings controls for translation as they are developed. Repository-owned questions, answers and guidance use the text supplied by the repository. The language policy for generated guide headings remains open.
 
 Deferred Git learning mode: show and explain the proposed Git commands for manual execution. Decide later whether read-only checks run automatically and whether the mode is enabled in the repository ruleset or through a checkbox in the form.
