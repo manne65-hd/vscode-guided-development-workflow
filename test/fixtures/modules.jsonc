@@ -6,6 +6,16 @@
   },
   "inventory": {
     "name": "Inventory",
-    "description": "Shows stock levels and stock movements."
+    "description": "Shows stock levels and stock movements.",
+    "submodules": {
+      "movements": {
+        "name": "Stock movements",
+        "description": "Records inventory movements and corrections."
+      },
+      "counts": {
+        "name": "Stock counts",
+        "description": "Records physical inventory counts."
+      }
+    }
   }
 }

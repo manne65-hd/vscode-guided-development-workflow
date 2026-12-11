@@ -154,6 +154,42 @@
           ]
         }
       ]
+    },
+    // Submodule questions still follow parent questions in GDW.
+    {
+      "id": "movementCorrection",
+      "prompt": "Does this change affect movement corrections?",
+      "modules": ["inventory/movements"],
+      "options": [
+        {
+          "id": "yes",
+          "label": "Yes",
+          "checklist": ["Verify corrections on a synthetic stock movement."]
+        },
+        { "id": "no", "label": "No" }
+      ]
+    },
+    {
+      "id": "stockTotals",
+      "prompt": "Does this change affect stock totals?",
+      "modules": ["inventory"],
+      "options": [
+        {
+          "id": "yes",
+          "label": "Yes",
+          "checklist": ["Verify the totals after a stock adjustment."]
+        },
+        { "id": "no", "label": "No" }
+      ]
+    },
+    {
+      "id": "countDiscrepancies",
+      "prompt": "Does this change affect count discrepancies?",
+      "modules": ["inventory/counts"],
+      "options": [
+        { "id": "yes", "label": "Yes" },
+        { "id": "no", "label": "No" }
+      ]
     }
   ]
 }
