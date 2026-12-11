@@ -29,7 +29,6 @@
   "Enter a valid Git branch name.": "Gib einen gültigen Git-Branch-Namen ein.",
   "That branch name conflicts with an existing local branch.": "Dieser Name kollidiert mit einem vorhandenen lokalen Branch.",
   "GDW: Choose a feature branch name": "GDW: Namen für den Feature-Branch wählen",
-  "Edit the proposed branch name or press Enter to keep it.": "Bearbeite den vorgeschlagenen Branch-Namen oder bestätige ihn mit der Eingabetaste.",
   "Create Branch and Save Guide": "Branch erstellen und Leitfaden speichern",
   "Create and switch to {0} from main at {1}?": "Den Branch {0} von main bei Commit {1} ableiten und dorthin wechseln?",
   "Guide destination: {0}": "Zielpfad für den Leitfaden: {0}",
@@ -43,5 +42,7 @@
   "Configuration file not found: {0}.": "Konfigurationsdatei nicht gefunden: {0}.",
   "GDW could not read {0} as a file inside the repository.": "GDW konnte {0} nicht als Datei innerhalb des Repositorys lesen.",
   "Invalid configuration in {0}: {1}": "Ungültige Konfiguration in {0}: {1}",
-  "Configuration file {0} contains invalid JSON.": "Die Konfigurationsdatei {0} enthält ungültiges JSON."
+  "Configuration file {0} contains invalid JSON.": "Die Konfigurationsdatei {0} enthält ungültiges JSON.",
+  "GDW: What kind of task is this?": "GDW: Was für eine Aufgabe ist das?",
+  "Edit the branch name after the fixed prefix {0}.": "Bearbeite den Branch-Namen nach dem festen Präfix {0}."
 }

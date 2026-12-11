@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import * as vscode from "vscode";
-import { loadProjectConfiguration, ProjectConfigurationError } from "./configuration.js";
-import { checkFeatureBranchName, createFeatureBranch, featureBranchArgs, inspectFeatureBase, suggestFeatureBranch, type BaseProblem } from "./feature-branch.js";
+import { defaultBranchPrefix, loadProjectConfiguration, ProjectConfigurationError } from "./configuration.js";
+import { checkFeatureBranchName, createFeatureBranch, featureBranchArgs, inspectFeatureBase, suggestBranchSuffix, type BaseProblem } from "./feature-branch.js";
 import { gitStatusArgs, readGitStatus, remoteMainArgs } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
 import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "./save-guide.js";
@@ -75,18 +75,19 @@ async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Pr
   }
 }
 
-async function chooseBranchName(root: string, suggested: string): Promise<string | undefined> {
+async function chooseBranchName(root: string, prefix: string, suggested: string): Promise<string | undefined> {
   let value = suggested;
   while (true) {
-    const name = await vscode.window.showInputBox({
+    const suffix = await vscode.window.showInputBox({
       title: vscode.l10n.t("GDW: Choose a feature branch name"),
-      prompt: vscode.l10n.t("Edit the proposed branch name or press Enter to keep it."),
+      prompt: vscode.l10n.t("Edit the branch name after the fixed prefix {0}.", prefix),
       value,
       validateInput: (input) => !input || /\s/u.test(input) ? vscode.l10n.t("Enter a valid Git branch name.") : undefined,
     });
-    if (name === undefined) {
+    if (suffix === undefined) {
       return undefined;
     }
+    const name = prefix + suffix;
     const issue = await checkFeatureBranchName(root, name);
     if (!issue) {
       return name;
@@ -94,7 +95,7 @@ async function chooseBranchName(root: string, suggested: string): Promise<string
     void vscode.window.showWarningMessage(issue === "taken"
       ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
       : vscode.l10n.t("Enter a valid Git branch name."));
-    value = name;
+    value = suffix;
   }
 }
 
@@ -126,7 +127,23 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
     return;
   }
 
-  const { guidePath, modules, questions } = await loadProjectConfiguration(root.fsPath);
+  const { guidePath, modules, questions, branchPrefixes } = await loadProjectConfiguration(root.fsPath);
+  let prefix = defaultBranchPrefix;
+  if (branchPrefixes) {
+    const task = await vscode.window.showQuickPick(
+      branchPrefixes.map(({ prefix, label, description }) => ({
+        label,
+        description: prefix,
+        detail: description,
+        prefix,
+      })),
+      { title: vscode.l10n.t("GDW: What kind of task is this?") },
+    );
+    if (!task) {
+      return;
+    }
+    prefix = task.prefix;
+  }
   const target = join(root.fsPath, guidePath);
   const existing = await inspectGuide(root.fsPath, guidePath);
   if (existing) {
@@ -172,7 +189,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
     answers.set(question.id, answer.id);
   }
 
-  const branchName = await chooseBranchName(root.fsPath, suggestFeatureBranch(selection.module.id, title));
+  const branchName = await chooseBranchName(root.fsPath, prefix, suggestBranchSuffix(selection.module.id, title));
   if (!branchName) {
     return;
   }

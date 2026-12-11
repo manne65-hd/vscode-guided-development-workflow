@@ -64,6 +64,33 @@ export function parseModuleCatalog(input: unknown): Map<string, Module> {
   return modules;
 }
 
+export const defaultBranchPrefix = "feature/";
+
+type BranchPrefix = { prefix: string; label: string; description: string };
+
+export function parseBranchPrefixes(input: unknown): BranchPrefix[] | undefined {
+  const { branchPrefixes } = object(input, "Questionnaire");
+  if (branchPrefixes === undefined) {
+    return undefined;
+  }
+  const entries = list(branchPrefixes, "Questionnaire.branchPrefixes");
+  if (!entries.length) {
+    throw new Error("Questionnaire.branchPrefixes must contain at least one entry.");
+  }
+  const prefixes = new Set<string>();
+  return entries.map((entry, index) => {
+    const path = `Questionnaire.branchPrefixes[${index}]`;
+    const item = object(entry, path);
+    const prefix = string(item.prefix, `${path}.prefix`);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(prefix)) {
+      throw new Error(`${path}.prefix must be a lowercase branch prefix ending in "/".`);
+    }
+    uniqueId(prefix, prefixes, "Questionnaire.branchPrefixes");
+    return { prefix, label: string(item.label, `${path}.label`),
+      description: string(item.description, `${path}.description`) };
+  });
+}
+
 export function parseGuidePath(input: unknown): string {
   const { guidePath } = object(input, "Questionnaire");
   if (guidePath === undefined) {
@@ -198,5 +225,6 @@ export async function loadProjectConfiguration(root: string) {
     modules,
     questions: parseQuestionnaire(rules, modules),
     guidePath: parseGuidePath(rules),
+    branchPrefixes: parseBranchPrefixes(rules),
   }));
 }

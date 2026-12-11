@@ -29,7 +29,6 @@
   "Enter a valid Git branch name.": "Enter a valid Git branch name.",
   "That branch name conflicts with an existing local branch.": "That branch name conflicts with an existing local branch.",
   "GDW: Choose a feature branch name": "GDW: Choose a feature branch name",
-  "Edit the proposed branch name or press Enter to keep it.": "Edit the proposed branch name or press Enter to keep it.",
   "Create Branch and Save Guide": "Create Branch and Save Guide",
   "Create and switch to {0} from main at {1}?": "Create and switch to {0} from main at {1}?",
   "Guide destination: {0}": "Guide destination: {0}",
@@ -43,5 +42,7 @@
   "Configuration file not found: {0}.": "Configuration file not found: {0}.",
   "GDW could not read {0} as a file inside the repository.": "GDW could not read {0} as a file inside the repository.",
   "Invalid configuration in {0}: {1}": "Invalid configuration in {0}: {1}",
-  "Configuration file {0} contains invalid JSON.": "Configuration file {0} contains invalid JSON."
+  "Configuration file {0} contains invalid JSON.": "Configuration file {0} contains invalid JSON.",
+  "GDW: What kind of task is this?": "GDW: What kind of task is this?",
+  "Edit the branch name after the fixed prefix {0}.": "Edit the branch name after the fixed prefix {0}."
 }

@@ -1,0 +1,159 @@
+{
+  // Task types offered when choosing a branch prefix.
+  "branchPrefixes": [
+    {
+      "prefix": "feature/",
+      "label": "Develop a feature",
+      "description": "Add a new feature or deliberately extend existing application behavior."
+    },
+    {
+      "prefix": "fix/",
+      "label": "Fix a bug",
+      "description": "Fix a bug as part of the regular development workflow."
+    },
+    {
+      "prefix": "hotfix/",
+      "label": "Fix an urgent production issue",
+      "description": "Fix a time-sensitive issue in production."
+    },
+    {
+      "prefix": "refactor/",
+      "label": "Refactor code",
+      "description": "Restructure existing code while preserving its intended behavior."
+    },
+    {
+      "prefix": "chore/",
+      "label": "Maintain the project",
+      "description": "Handle routine maintenance, such as updating configuration, development tools, or AI guidance."
+    },
+    {
+      "prefix": "bump/",
+      "label": "Update dependencies",
+      "description": "Upgrade one or more dependencies, such as Composer or npm packages."
+    },
+    {
+      "prefix": "docs/",
+      "label": "Update documentation",
+      "description": "Write or revise documentation, design notes, or guides."
+    },
+    {
+      "prefix": "test/",
+      "label": "Maintain tests",
+      "description": "Add or revise automated tests."
+    },
+    {
+      "prefix": "ci/",
+      "label": "Update the pipeline",
+      "description": "Update CI or deployment workflows and their build scripts."
+    },
+    {
+      "prefix": "scaffold/",
+      "label": "Set up project scaffolding",
+      "description": "Set up the initial technical structure for a project or a new part of it."
+    },
+    {
+      "prefix": "release/",
+      "label": "Prepare a release",
+      "description": "Prepare a release, for example by updating its version and release notes."
+    }
+  ],
+  // General questions apply to every selected module.
+  "generalQuestions": [
+
+    {
+      "id": "apiImpact",
+      "prompt": "How does this task affect the API?",
+      "options": [
+        {
+          "id": "none",
+          "label": "No API change"
+        },
+        {
+          "id": "compatible",
+          "label": "Extend an existing API compatibly",
+          "guidance": [
+            "Preserve existing field names, types, and meanings. Check that clients tolerate the new response field."
+          ],
+          "checklist": [
+            "Verify that an existing request without the new field still succeeds."
+          ]
+        },
+        {
+          "id": "uncertain",
+          "label": "Not yet clear",
+          "checklist": [
+            "Identify affected endpoints and consumers before changing the contract."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schemaChange",
+      "prompt": "Does the database schema change?",
+      "options": [
+        {
+          "id": "no",
+          "label": "No"
+        },
+        {
+          "id": "yes",
+          "label": "Yes",
+          "aiInstructions": [
+            "Use the repository's migration mechanism to update the schema."
+          ],
+          "checklist": [
+            "Verify that the schema migration succeeds with existing records."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "existingData",
+      "prompt": "Do existing records need to be updated?",
+      "options": [
+        {
+          "id": "no",
+          "label": "No",
+          "checklist": [
+            "Verify that records saved before the change remain usable without a backfill."
+          ]
+        },
+        {
+          "id": "yes",
+          "label": "Yes",
+          "checklist": [
+            "Verify the data migration on representative synthetic records."
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "referenceRequirement",
+      "prompt": "Is the supplier delivery note reference required?",
+      "modules": [
+        "receiving"
+      ],
+      "options": [
+        {
+          "id": "optional",
+          "label": "Optional",
+          "aiInstructions": [
+            "Allow a receipt to be saved without a supplier delivery note reference."
+          ],
+          "checklist": [
+            "Verify that a receipt can be saved both with and without a reference."
+          ]
+        },
+        {
+          "id": "required",
+          "label": "Required",
+          "checklist": [
+            "Verify that a new receipt without a reference is rejected."
+          ]
+        }
+      ]
+    }
+  ]
+}
