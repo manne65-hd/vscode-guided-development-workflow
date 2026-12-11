@@ -38,6 +38,7 @@
   "Branch {0} was created and the guide was saved to {1}, but VS Code could not open it.": "Branch {0} wurde erstellt und der Leitfaden unter {1} gespeichert. VS Code konnte ihn jedoch nicht öffnen.",
   "GDW could not prepare the feature branch: {0}": "GDW konnte den Feature-Branch nicht vorbereiten: {0}",
   "GDW is already preparing a feature branch.": "GDW bereitet bereits einen Feature-Branch vor.",
+  "GDW: Choose a submodule of {0}": "GDW: Untermodul von {0} auswählen",
   "GDW: Choose a module": "GDW: Modul auswählen",
   "Configuration file not found: {0}.": "Konfigurationsdatei nicht gefunden: {0}.",
   "GDW could not read {0} as a file inside the repository.": "GDW konnte {0} nicht als Datei innerhalb des Repositorys lesen.",

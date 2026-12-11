@@ -7,7 +7,10 @@ type Module = {
   id: string;
   name: string;
   description: string;
+  submodules?: Submodule[];
 };
+
+type Submodule = Omit<Module, "submodules">;
 
 const sections = ["guidance", "aiInstructions", "checklist"] as const;
 
@@ -53,13 +56,32 @@ function uniqueId(id: string, ids: Set<string>, path: string): void {
 
 export function parseModuleCatalog(input: unknown): Map<string, Module> {
   const modules = new Map<string, Module>();
-  for (const [id, value] of Object.entries(object(input, "Module catalog"))) {
+  const catalog = object(input, "Module catalog");
+  for (const [id, value] of Object.entries(catalog)) {
     const path = `Module "${id}"`;
     const module = object(value, path);
+    const submodules = module.submodules === undefined ? undefined
+      : Object.entries(object(module.submodules, `${path}.submodules`)).map(([childId, value]) => {
+          const childPath = `${path}.submodules["${childId}"]`;
+          const child = object(value, childPath);
+          string(childId, "Submodule ID");
+          if (id.includes("/") || childId.includes("/") || Object.hasOwn(catalog, `${id}/${childId}`)) {
+            throw new Error(`${childPath} must form a unique two-part module ID.`);
+          }
+          if (child.submodules !== undefined) {
+            throw new Error(`${childPath} cannot define another level of submodules.`);
+          }
+          return {
+            id: childId,
+            name: string(child.name, `${childPath}.name`),
+            description: string(child.description, `${childPath}.description`),
+          };
+        });
     modules.set(string(id, "Module ID"), {
       id,
       name: string(module.name, `${path}.name`),
       description: string(module.description, `${path}.description`),
+      ...(submodules?.length ? { submodules } : {}),
     });
   }
   return modules;
@@ -108,6 +130,12 @@ export function parseQuestionnaire(
 ): Question[] {
   const questionnaire = object(input, "Questionnaire");
   const questionIds = new Set<string>();
+  const moduleReferences = new Set(modules.keys());
+  for (const module of modules.values()) {
+    for (const child of module.submodules ?? []) {
+      moduleReferences.add(`${module.id}/${child.id}`);
+    }
+  }
   function parseQuestion(value: unknown, pathAtIndex: string): Question {
     const question = object(value, pathAtIndex);
     const id = string(question.id, `${pathAtIndex}.id`);
@@ -118,7 +146,7 @@ export function parseQuestionnaire(
       ? undefined
       : list(question.modules, `${path}.modules`).map((value) => {
           const moduleId = string(value, `${path}.modules entry`);
-          if (!modules.has(moduleId)) {
+          if (!moduleReferences.has(moduleId)) {
             throw new Error(`${path} references unknown module "${moduleId}".`);
           }
           return moduleId;

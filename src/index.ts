@@ -3,7 +3,7 @@ import type { Question } from "./configuration.js";
 type GuideContext = {
   title: string;
   summary?: string;
-  module: { id: string; name: string };
+  module: { id: string; name: string; parentId?: string };
   git?: {
     baseBranch: string;
     baseCommit: string;
@@ -15,7 +15,16 @@ type GuideContext = {
 export function questionsForModule(
   questions: readonly Question[],
   moduleId: string,
+  parentId?: string,
 ): Question[] {
+  if (parentId !== undefined) {
+    return [
+      ...questions.filter((question) => question.modules === undefined),
+      ...questions.filter((question) => question.modules?.includes(parentId)),
+      ...questions.filter((question) =>
+        question.modules?.includes(moduleId) && !question.modules.includes(parentId)),
+    ];
+  }
   return questions.filter((question) => question.modules?.includes(moduleId) ?? true);
 }
 
@@ -28,7 +37,7 @@ export function generateGuide(
   questions: readonly Question[],
   answers: ReadonlyMap<string, string>,
 ): string {
-  const selected = questionsForModule(questions, context.module.id).map((question) => {
+  const selected = questionsForModule(questions, context.module.id, context.module.parentId).map((question) => {
     const answer = answers.get(question.id);
     const option = question.options.find((option) => option.id === answer);
     if (!option) {

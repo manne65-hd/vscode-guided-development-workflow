@@ -57,13 +57,14 @@ test("receiving guide includes a schema migration and no backfill", () => {
   assert.equal(generateGuide(contextFor("receiving"), questions, answers), expected);
 });
 
-test("inventory receives only general questions", () => {
+test("inventory receives general and parent questions", () => {
   assert.deepEqual(
     questionsForModule(questions, "inventory").map(({ id }) => id),
-    ["apiImpact", "schemaChange", "existingData"],
+    ["apiImpact", "schemaChange", "existingData", "stockTotals"],
   );
   const inventoryAnswers = new Map(answers);
   inventoryAnswers.delete("referenceRequirement");
+  inventoryAnswers.set("stockTotals", "no");
   const guide = generateGuide({
     ...contextFor("inventory"),
     title: "Display stock levels",
@@ -99,7 +100,7 @@ test("legacy questionnaires keep mixed question order and module filtering", () 
   );
   assert.deepEqual(
     questionsForModule(legacy, "inventory").map(({ id }) => id),
-    ["apiImpact", "schemaChange", "existingData"],
+    ["apiImpact", "stockTotals", "schemaChange", "existingData"],
   );
 });
 
@@ -123,4 +124,54 @@ test("split questionnaires reject questions in the wrong group", () => {
     () => parseQuestionnaire({ generalQuestions: [], questions: [general] }, modules),
     /Module question "apiImpact" must specify at least one module/,
   );
+});
+
+test("submodules add scoped questions in order and appear in the guide", () => {
+  const item = { name: "Stock movements", description: "Track changes" };
+  const catalog = parseModuleCatalog({
+    inventory: { ...item, submodules: { movements: item, counts: item } },
+  });
+  const question = (id: string, modules?: string[]) => ({
+    id, prompt: id, modules, options: [{ id: "yes", label: "Yes", checklist: [id] }],
+  });
+  const rules = parseQuestionnaire({
+    generalQuestions: [question("general")],
+    questions: [
+      question("child", ["inventory/movements"]),
+      question("shared", ["inventory", "inventory/movements"]),
+      question("parent", ["inventory"]),
+      question("sibling", ["inventory/counts"]),
+    ],
+  }, catalog);
+
+  const ids = ["general", "shared", "parent", "child"];
+  assert.deepEqual(questionsForModule(rules, "inventory/movements", "inventory")
+    .map(({ id }) => id), ids);
+  const guide = generateGuide({
+    title: "Record stock movements",
+    module: { id: "inventory/movements", name: "Inventory / Stock movements", parentId: "inventory" },
+  }, rules, new Map(ids.map((id) => [id, "yes"])));
+  assert.match(guide, /inventory\/movements/);
+  assert.deepEqual([...guide.matchAll(/^- \[ \] (.+)$/gm)].map((match) => match[1]), ids);
+  assert.throws(() => parseQuestionnaire({
+    questions: [question("unknown", ["inventory/missing"])],
+  }, catalog), /references unknown module/);
+  assert.throws(() => parseModuleCatalog({
+    inventory: { ...item, submodules: { counts: { ...item, submodules: {} } } },
+  }), /cannot define another level/);
+});
+
+test("JSONC fixtures produce a guide with general, inventory and movement questions", () => {
+  const submodule = modules.get("inventory")?.submodules?.find(({ id }) => id === "movements");
+  assert.ok(submodule);
+  const module = { id: `inventory/${submodule.id}`, name: submodule.name, parentId: "inventory" };
+  assert.deepEqual(
+    questionsForModule(questions, module.id, module.parentId).map(({ id }) => id),
+    ["apiImpact", "schemaChange", "existingData", "stockTotals", "movementCorrection"],
+  );
+
+  const guide = generateGuide({ title: "Record stock movements", module }, questions,
+    new Map(answers).set("stockTotals", "yes").set("movementCorrection", "yes"));
+  assert.match(guide, /inventory\/movements/);
+  assert.match(guide, /Verify the totals after a stock adjustment\.[\s\S]*Verify corrections on a synthetic stock movement\./);
 });
