@@ -19,6 +19,8 @@ After module selection and a short task description, ask `generalQuestions` in a
 ## Output
 GDW reads the optional `guidePath` from the repository questionnaire. The default is `.branch-guides/BRANCH_GUIDE.md`. Use a forward-slash-separated Markdown path relative to the single opened local repository root. The prototype checks for an existing guide before asking questionnaire questions. It creates parent directories as needed and asks for explicit confirmation before saving or replacing a guide. A replacement is checked against the originally observed file just before writing it.
 
+After saving the current guide, GDW writes an identical copy to `.branch-history/open/<prefix>/`. The archive filename joins the remaining branch segments with double hyphens, separating the module, optional submodule, and task. It ends with a UTC timestamp to the minute, for example `inventory--stock-counts--correct-totals_2026-12-11_18-42.md`. GDW preserves existing archive copies and reports an archive write failure separately.
+
 The guide contains task summary, module ID/name, base branch and commit, branch name, update decision/outcome/reason, answers, human guidance, AI instructions and checklist. AGENTS.md in consuming repositories should explicitly tell assistants to read the guide when present. Decide guide lifecycle before implementation (tracked versus local, collision handling and branch switching). Never silently overwrite existing guides.
 
 ## Security and Git

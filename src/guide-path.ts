@@ -1,5 +1,17 @@
 export const defaultGuidePath = ".branch-guides/BRANCH_GUIDE.md";
 
+export function branchHistoryGuidePath(branchName: string, createdAt: Date): string {
+  const [prefix, ...segments] = branchName.split("/");
+  if (!prefix || segments.length === 0 || segments.some((segment) => !segment)) {
+    throw new Error("Branch history requires a prefix and a branch suffix.");
+  }
+
+  const minute = createdAt.toISOString().slice(0, 16).replace("T", "_").replace(":", "-");
+  const path = `.branch-history/open/${prefix}/${segments.join("--")}_${minute}.md`;
+  guidePathParts(path);
+  return path;
+}
+
 export function guidePathParts(path: string): string[] {
   const parts = path.split("/");
   for (const part of parts) {
