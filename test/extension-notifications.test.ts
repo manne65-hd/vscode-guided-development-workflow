@@ -25,7 +25,10 @@ test("a visible warning does not prevent a new GDW run after correcting the base
       },
     },
     l10n: { t: (message: string) => message },
-    workspace: { isTrusted: true, workspaceFolders: [{ uri: root }], textDocuments: [] },
+    workspace: {
+      isTrusted: true, workspaceFolders: [{ uri: root }], textDocuments: [],
+      getConfiguration: () => ({ get: () => false }),
+    },
     window: {
       createOutputChannel: () => output,
       showWarningMessage(message: string) {

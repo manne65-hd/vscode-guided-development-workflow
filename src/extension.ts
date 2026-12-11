@@ -7,6 +7,7 @@ import { generateGuide, questionsForModule } from "./index.js";
 import { branchHistoryGuidePath } from "./guide-path.js";
 import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "./save-guide.js";
 import * as ui from "./quick-pick-ui.js";
+import { buildWebviewForm, selectedModule } from "./webview-form.js";
 
 const previewCommand = "gdw.previewSampleBranchGuide";
 
@@ -125,6 +126,20 @@ async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Pr
   }
 }
 
+async function branchNameProblem(root: string, name: string): Promise<string | undefined> {
+  const issue = await checkFeatureBranchName(root, name);
+  if (issue) {
+    return issue === "taken"
+      ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
+      : vscode.l10n.t("Enter a valid Git branch name.");
+  }
+  try {
+    branchHistoryGuidePath(name, new Date());
+  } catch {
+    return vscode.l10n.t("Choose a branch name that can be used as an archive filename.");
+  }
+}
+
 async function chooseBranchName(root: string, prefix: string, suggested: string): Promise<string | undefined> {
   let value = suggested;
   while (true) {
@@ -133,78 +148,30 @@ async function chooseBranchName(root: string, prefix: string, suggested: string)
       return undefined;
     }
     const name = prefix + suffix;
-    const issue = await checkFeatureBranchName(root, name);
-    if (!issue) {
-      try {
-        branchHistoryGuidePath(name, new Date());
-        return name;
-      } catch {
-        ui.warn(vscode.l10n.t("Choose a branch name that can be used as an archive filename."));
-        value = suffix;
-        continue;
-      }
+    const problem = await branchNameProblem(root, name);
+    if (!problem) {
+      return name;
     }
-    ui.warn(issue === "taken"
-      ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
-      : vscode.l10n.t("Enter a valid Git branch name."));
+    ui.warn(problem);
     value = suffix;
   }
 }
 
-async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void> {
-  const root = await localRepositoryRoot(
-    vscode.l10n.t("Open exactly one local Git repository at its root to save a branch guide."),
-    vscode.l10n.t("Trust this workspace before saving a branch guide."),
-  );
-  if (!root) {
-    return;
-  }
-
-  const baseCommit = await showGitStatus(root, output);
-  if (!baseCommit) {
-    return;
-  }
-  const review = await ui.reviewGitStatus();
-  if (!review) {
-    return;
-  }
-
-  const { guidePath, modules, questions, branchPrefixes } = await loadProjectConfiguration(root.fsPath);
-  let prefix = defaultBranchPrefix;
-  if (branchPrefixes) {
-    const task = await ui.selectPrefix(branchPrefixes);
-    if (!task) {
-      return;
-    }
-    prefix = task;
-  }
-  const target = join(root.fsPath, guidePath);
-  const existing = await inspectGuide(root.fsPath, guidePath);
-  if (existing) {
-    const action = await ui.confirmPrepareNewGuide(target);
-    if (!action) {
-      return;
-    }
-  }
+async function collectQuickPickTask(
+  { modules, questions }: Awaited<ReturnType<typeof loadProjectConfiguration>>, prefix: string,
+) {
   const module = await ui.selectModule(modules);
   if (!module) {
     return;
   }
 
-  let submoduleId: string | undefined;
-  let guideModule: Parameters<typeof generateGuide>[0]["module"] = module;
-  if (module.submodules?.length) {
-    const child = await ui.selectSubmodule(module, module.submodules);
-    if (!child) {
-      return;
-    }
-    submoduleId = child.id;
-    guideModule = {
-      id: `${module.id}/${submoduleId}`,
-      name: `${module.name} / ${child.name}`,
-      parentId: module.id,
-    };
+  const child = module.submodules?.length
+    ? await ui.selectSubmodule(module, module.submodules)
+    : undefined;
+  if (module.submodules?.length && !child) {
+    return;
   }
+  const guideModule = selectedModule(module, child);
 
   const title = await ui.inputTaskTitle();
   if (title === undefined) {
@@ -220,22 +187,67 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
     answers.set(question.id, answer);
   }
 
-  const suffix = suggestBranchSuffix(module.id, title, submoduleId);
-  const branchName = await chooseBranchName(root.fsPath, prefix, suffix);
-  if (!branchName) {
+  return { prefix, moduleId: module.id, submoduleId: child?.id, guideModule, title, answers, branchName: undefined };
+}
+
+async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void> {
+  const root = await localRepositoryRoot(
+    vscode.l10n.t("Open exactly one local Git repository at its root to save a branch guide."),
+    vscode.l10n.t("Trust this workspace before saving a branch guide."),
+  );
+  if (!root) {
     return;
   }
 
-  const confirmation = await ui.confirmCreateBranch(branchName, baseCommit, target, existing !== undefined);
-  if (!confirmation) {
+  const baseCommit = await showGitStatus(root, output);
+  if (!baseCommit) {
+    return;
+  }
+  const useWebview = vscode.workspace.getConfiguration("gdw").get("useWebview", false);
+  if (!useWebview && !(await ui.reviewGitStatus())) {
     return;
   }
 
-  const issue = await checkFeatureBranchName(root.fsPath, branchName);
-  if (issue) {
-    ui.warn(issue === "taken"
-      ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
-      : vscode.l10n.t("Enter a valid Git branch name."));
+  const configuration = await loadProjectConfiguration(root.fsPath);
+  const { guidePath, branchPrefixes } = configuration;
+  let prefix = defaultBranchPrefix;
+  if (!useWebview && branchPrefixes) {
+    const task = await ui.selectPrefix(branchPrefixes);
+    if (!task) {
+      return;
+    }
+    prefix = task;
+  }
+  const target = join(root.fsPath, guidePath);
+  const existing = await inspectGuide(root.fsPath, guidePath);
+  if (!useWebview && existing) {
+    const action = await ui.confirmPrepareNewGuide(target);
+    if (!action) {
+      return;
+    }
+  }
+  const task = useWebview
+    ? await (await import("./webview-ui.js")).showWebviewForm(buildWebviewForm(configuration), {
+        baseCommit, target, replaceGuide: existing !== undefined,
+        checkBranchName: (name) => branchNameProblem(root.fsPath, name),
+      })
+    : await collectQuickPickTask(configuration, prefix);
+  if (!task) {
+    return;
+  }
+  const { guideModule, title, answers } = task;
+  let branchName = task.branchName;
+  if (branchName === undefined) {
+    const suffix = suggestBranchSuffix(task.moduleId, title, task.submoduleId);
+    branchName = await chooseBranchName(root.fsPath, task.prefix, suffix);
+    if (!branchName || !(await ui.confirmCreateBranch(branchName, baseCommit, target, existing !== undefined))) {
+      return;
+    }
+  }
+
+  const problem = await branchNameProblem(root.fsPath, branchName);
+  if (problem) {
+    ui.warn(problem);
     return;
   }
 
@@ -243,7 +255,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
     title,
     module: guideModule,
     git: { baseBranch: "main", baseCommit, updateOutcome: "Already up to date", branchName },
-  }, questions, answers);
+  }, configuration.questions, answers);
 
   const currentBase = await inspectFeatureBase(root.fsPath);
   if ("problem" in currentBase || currentBase.commit !== baseCommit) {
