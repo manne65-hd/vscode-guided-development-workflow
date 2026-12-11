@@ -2,6 +2,7 @@
   "name": "guided-development-workflow",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
+  "icon": "images/icon.png",
   "version": "0.0.0",
   "private": true,
   "engines": {
