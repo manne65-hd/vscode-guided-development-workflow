@@ -6,7 +6,7 @@ Proposals: Guided Development Workflow (GDW), repository guided-development-work
 
 Open before implementation: remaining configuration schema details; one or multiple module selection; minimal question types; base branch policy and skip rules; exact wizard sequence; guide lifecycle and collision policy; multi-root behavior (initially reject ambiguity or explicitly select); supported VS Code/VSCodium versions; testing tooling; rights clearance and licensing of any reused code; availability of name/extension identifier.
 
-Configuration paths: load the application module catalog from `config/modules.json` and the questionnaire from `.vscode/branch-rules.json`, relative to the opened repository root.
+Configuration paths: load the application module catalog from `config/gdw/modules.jsonc` and the questionnaire from `config/gdw/branch-rules.jsonc`, relative to the opened repository root.
 
 UI priority: complete the core feature preparation workflow with standard VS Code dialogs. After that, evaluate a VS Code Webview editor tab for the single-form questionnaire. Keep Quick Picks and the form as supported interfaces backed by the same questionnaire logic. Store the interface preference in personal VS Code settings once both are available. Consider a dedicated GDW settings view when there are more settings to manage.
 

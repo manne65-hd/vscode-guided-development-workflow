@@ -8,8 +8,7 @@ import { loadProjectConfiguration, parseBranchPrefixes } from "../src/configurat
 async function createProject(t: TestContext): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "gdw-project-config-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  await mkdir(join(root, "config"));
-  await mkdir(join(root, ".vscode"));
+  await mkdir(join(root, "config", "gdw"), { recursive: true });
   return root;
 }
 
@@ -28,8 +27,9 @@ const rules = {
 
 test("loads the selected repository's catalog, questionnaire and guide path", async (t) => {
   const root = await createProject(t);
-  await writeFile(join(root, "config", "modules.json"), "\uFEFF" + catalog);
-  await writeFile(join(root, ".vscode", "branch-rules.json"), JSON.stringify(rules));
+  await writeFile(join(root, "config", "gdw", "modules.jsonc"), "\uFEFF// Module catalog\n" + catalog);
+  const commented = JSON.stringify(rules).replace(/}$/, ", /* trailing comma */ }");
+  await writeFile(join(root, "config", "gdw", "branch-rules.jsonc"), "// Repository rules\n" + commented);
 
   const config = await loadProjectConfiguration(root);
   assert.deepEqual([...config.modules.keys()], ["dispatch"]);
@@ -41,24 +41,24 @@ test("loads the selected repository's catalog, questionnaire and guide path", as
 
 test("reports the exact missing file without falling back to bundled examples", async (t) => {
   const root = await createProject(t);
-  await assert.rejects(loadProjectConfiguration(root), { file: "config/modules.json", problem: "missing" });
+  await assert.rejects(loadProjectConfiguration(root), { file: "config/gdw/modules.jsonc", problem: "missing" });
 
-  await writeFile(join(root, "config", "modules.json"), catalog);
-  await assert.rejects(loadProjectConfiguration(root), { file: ".vscode/branch-rules.json", problem: "missing" });
+  await writeFile(join(root, "config", "gdw", "modules.jsonc"), catalog);
+  await assert.rejects(loadProjectConfiguration(root), { file: "config/gdw/branch-rules.jsonc", problem: "missing" });
 });
 
 test("distinguishes malformed JSON from invalid module references", async (t) => {
   const root = await createProject(t);
-  const rulesFile = join(root, ".vscode", "branch-rules.json");
-  await writeFile(join(root, "config", "modules.json"), catalog);
+  const rulesFile = join(root, "config", "gdw", "branch-rules.jsonc");
+  await writeFile(join(root, "config", "gdw", "modules.jsonc"), catalog);
   await writeFile(rulesFile, "{");
   await assert.rejects(loadProjectConfiguration(root), {
-    file: ".vscode/branch-rules.json", problem: "invalid-json",
+    file: "config/gdw/branch-rules.jsonc", problem: "invalid-json",
   });
 
   await writeFile(rulesFile, JSON.stringify(rules).replace('"dispatch"', '"warehouse"'));
   await assert.rejects(loadProjectConfiguration(root), {
-    file: ".vscode/branch-rules.json", problem: "invalid",
+    file: "config/gdw/branch-rules.jsonc", problem: "invalid",
     message: /unknown module "warehouse"/,
   });
 });
@@ -69,12 +69,12 @@ test("rejects a configuration directory link pointing outside the repository", a
   const root = join(temp, "project");
   const outside = join(temp, "outside");
   await mkdir(root);
-  await mkdir(outside);
-  await writeFile(join(outside, "modules.json"), catalog);
+  await mkdir(join(outside, "gdw"), { recursive: true });
+  await writeFile(join(outside, "gdw", "modules.jsonc"), catalog);
   await symlink(outside, join(root, "config"), process.platform === "win32" ? "junction" : "dir");
 
   await assert.rejects(loadProjectConfiguration(root), {
-    file: "config/modules.json", problem: "unreadable",
+    file: "config/gdw/modules.jsonc", problem: "unreadable",
   });
 });
 
@@ -86,4 +86,12 @@ test("validates branch prefixes and preserves their configured order", () => {
   assert.throws(() => parseBranchPrefixes({ branchPrefixes: [] }), /at least one/);
   assert.throws(() => parseBranchPrefixes({ branchPrefixes: [fix, fix] }), /duplicate ID/);
   assert.throws(() => parseBranchPrefixes({ branchPrefixes: [{ ...fix, prefix: "fix//" }] }), /ending in/);
+});
+
+test("the module catalog rejects invalid JSONC", async (t) => {
+  const root = await createProject(t);
+  await writeFile(join(root, "config", "gdw", "modules.jsonc"), "// A comment\n{");
+  await assert.rejects(loadProjectConfiguration(root), {
+    file: "config/gdw/modules.jsonc", problem: "invalid-json",
+  });
 });

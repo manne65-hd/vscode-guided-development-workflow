@@ -274,7 +274,7 @@ export function activate(context: vscode.ExtensionContext): void {
         const messages = {
           missing: vscode.l10n.t("Configuration file not found: {0}.", file),
           unreadable: vscode.l10n.t("GDW could not read {0} as a file inside the repository.", file),
-          "invalid-json": vscode.l10n.t("Configuration file {0} contains invalid JSON.", file),
+          "invalid-json": vscode.l10n.t("Configuration file {0} contains invalid JSONC.", file),
           invalid: vscode.l10n.t("Invalid configuration in {0}: {1}", file, message),
         };
         void vscode.window.showErrorMessage(messages[problem]);
