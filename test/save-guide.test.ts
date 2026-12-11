@@ -3,12 +3,31 @@ import { mkdir, mkdtemp, readFile, readdir, rm, symlink, unlink, writeFile } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { branchHistoryGuidePath } from "../src/guide-path.js";
 import { parseGuidePath } from "../src/configuration.js";
 import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "../src/save-guide.js";
 
 test("the guide path defaults to the branch guides folder and accepts a custom path", () => {
   assert.equal(parseGuidePath({}), ".branch-guides/BRANCH_GUIDE.md");
   assert.equal(parseGuidePath({ guidePath: "docs/Feature guide.md" }), "docs/Feature guide.md");
+});
+
+test("an archive copy preserves the guide under the prefix and separates module, submodule and task", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "gdw-history-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const time = new Date("2026-12-11T18:42:59Z");
+  const content = "# Correct stock totals\n";
+  const current = await saveGuide(root, parseGuidePath({}), content);
+  const archive = branchHistoryGuidePath("hotfix/inventory/stock-counts/correct-totals", time);
+
+  assert.equal(archive, ".branch-history/open/hotfix/inventory--stock-counts--correct-totals_2026-12-11_18-42.md");
+  assert.equal(
+    branchHistoryGuidePath("fix/receiving/check-reference", time),
+    ".branch-history/open/fix/receiving--check-reference_2026-12-11_18-42.md",
+  );
+  const copy = await saveGuide(root, archive, content);
+  await assert.rejects(saveGuide(root, archive, "# Different"), GuideAlreadyExistsError);
+  assert.deepEqual(await readFile(copy), await readFile(current));
 });
 
 test("unsafe paths and non-Markdown targets are rejected", () => {

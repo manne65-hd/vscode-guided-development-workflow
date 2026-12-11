@@ -1,4 +1,7 @@
 {
+  "Choose a branch name that can be used as an archive filename.": "Wähle einen Branch-Namen, der als Archivdateiname verwendet werden kann.",
+  "A copy of the branch guide was saved to {0}.": "Eine Kopie des Branch-Leitfadens wurde unter {0} gespeichert.",
+  "The branch guide was saved, but GDW could not save the archive copy: {0}": "Der Branch-Leitfaden wurde gespeichert. Die Archivkopie konnte nicht gespeichert werden: {0}",
   "GDW: Describe the task": "GDW: Aufgabe beschreiben",
   "Enter a short description of the feature you want to prepare.": "Gib eine kurze Beschreibung des geplanten Features ein.",
   "Enter a short task description.": "Gib eine kurze Aufgabenbeschreibung ein.",

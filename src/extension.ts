@@ -4,6 +4,7 @@ import { defaultBranchPrefix, loadProjectConfiguration, ProjectConfigurationErro
 import { checkFeatureBranchName, createFeatureBranch, featureBranchArgs, inspectFeatureBase, suggestBranchSuffix, switchToMain, switchToMainArgs, type BaseProblem } from "./feature-branch.js";
 import { gitStatusArgs, readGitStatus, remoteMainArgs } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
+import { branchHistoryGuidePath } from "./guide-path.js";
 import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "./save-guide.js";
 
 const previewCommand = "gdw.previewSampleBranchGuide";
@@ -143,7 +144,14 @@ async function chooseBranchName(root: string, prefix: string, suggested: string)
     const name = prefix + suffix;
     const issue = await checkFeatureBranchName(root, name);
     if (!issue) {
-      return name;
+      try {
+        branchHistoryGuidePath(name, new Date());
+        return name;
+      } catch {
+        void vscode.window.showWarningMessage(vscode.l10n.t("Choose a branch name that can be used as an archive filename."));
+        value = suffix;
+        continue;
+      }
     }
     void vscode.window.showWarningMessage(issue === "taken"
       ? vscode.l10n.t("That branch name conflicts with an existing local branch.")
@@ -325,6 +333,18 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
     return;
   }
   output.appendLine(vscode.l10n.t("Branch {0} was created and the guide was saved to {1}.", branchName, savedPath));
+
+  try {
+    const archivePath = branchHistoryGuidePath(branchName, new Date());
+    const archivedPath = await saveGuide(root.fsPath, archivePath, content);
+    output.appendLine(vscode.l10n.t("A copy of the branch guide was saved to {0}.", archivedPath));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    const message = vscode.l10n.t("The branch guide was saved, but GDW could not save the archive copy: {0}", reason);
+    output.appendLine(message);
+    void vscode.window.showWarningMessage(message);
+  }
+
   try {
     const document = await vscode.workspace.openTextDocument(vscode.Uri.file(savedPath));
     await vscode.window.showTextDocument(document);
