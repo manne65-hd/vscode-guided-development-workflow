@@ -222,6 +222,29 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
     return;
   }
 
+  const { module } = selection;
+  let submoduleId: string | undefined;
+  let guideModule: Parameters<typeof generateGuide>[0]["module"] = module;
+  if (module.submodules?.length) {
+    const child = await vscode.window.showQuickPick(
+      module.submodules.map((submodule) => ({
+        label: submodule.name,
+        detail: submodule.description,
+        submodule,
+      })),
+      { title: vscode.l10n.t("GDW: Choose a submodule of {0}", module.name) },
+    );
+    if (!child) {
+      return;
+    }
+    submoduleId = child.submodule.id;
+    guideModule = {
+      id: `${module.id}/${submoduleId}`,
+      name: `${module.name} / ${child.submodule.name}`,
+      parentId: module.id,
+    };
+  }
+
   const title = await vscode.window.showInputBox({
     title: vscode.l10n.t("GDW: Describe the task"),
     prompt: vscode.l10n.t("Enter a short description of the feature you want to prepare."),
@@ -232,7 +255,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
   }
 
   const answers = new Map<string, string>();
-  for (const question of questionsForModule(questions, selection.module.id)) {
+  for (const question of questionsForModule(questions, guideModule.id, guideModule.parentId)) {
     const answer = await vscode.window.showQuickPick(question.options, {
       title: question.prompt,
     });
@@ -242,7 +265,8 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
     answers.set(question.id, answer.id);
   }
 
-  const branchName = await chooseBranchName(root.fsPath, prefix, suggestBranchSuffix(selection.module.id, title));
+  const suffix = suggestBranchSuffix(module.id, title, submoduleId);
+  const branchName = await chooseBranchName(root.fsPath, prefix, suffix);
   if (!branchName) {
     return;
   }
@@ -272,7 +296,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
 
   const content = generateGuide({
     title,
-    module: selection.module,
+    module: guideModule,
     git: { baseBranch: "main", baseCommit, updateOutcome: "Already up to date", branchName },
   }, questions, answers);
 

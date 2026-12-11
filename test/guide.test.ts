@@ -124,3 +124,38 @@ test("split questionnaires reject questions in the wrong group", () => {
     /Module question "apiImpact" must specify at least one module/,
   );
 });
+
+test("submodules add scoped questions in order and appear in the guide", () => {
+  const item = { name: "Stock movements", description: "Track changes" };
+  const catalog = parseModuleCatalog({
+    inventory: { ...item, submodules: { movements: item, counts: item } },
+  });
+  const question = (id: string, modules?: string[]) => ({
+    id, prompt: id, modules, options: [{ id: "yes", label: "Yes", checklist: [id] }],
+  });
+  const rules = parseQuestionnaire({
+    generalQuestions: [question("general")],
+    questions: [
+      question("child", ["inventory/movements"]),
+      question("shared", ["inventory", "inventory/movements"]),
+      question("parent", ["inventory"]),
+      question("sibling", ["inventory/counts"]),
+    ],
+  }, catalog);
+
+  const ids = ["general", "shared", "parent", "child"];
+  assert.deepEqual(questionsForModule(rules, "inventory/movements", "inventory")
+    .map(({ id }) => id), ids);
+  const guide = generateGuide({
+    title: "Record stock movements",
+    module: { id: "inventory/movements", name: "Inventory / Stock movements", parentId: "inventory" },
+  }, rules, new Map(ids.map((id) => [id, "yes"])));
+  assert.match(guide, /inventory\/movements/);
+  assert.deepEqual([...guide.matchAll(/^- \[ \] (.+)$/gm)].map((match) => match[1]), ids);
+  assert.throws(() => parseQuestionnaire({
+    questions: [question("unknown", ["inventory/missing"])],
+  }, catalog), /references unknown module/);
+  assert.throws(() => parseModuleCatalog({
+    inventory: { ...item, submodules: { counts: { ...item, submodules: {} } } },
+  }), /cannot define another level/);
+});

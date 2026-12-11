@@ -38,6 +38,7 @@
   "Branch {0} was created and the guide was saved to {1}, but VS Code could not open it.": "Branch {0} was created and the guide was saved to {1}, but VS Code could not open it.",
   "GDW could not prepare the feature branch: {0}": "GDW could not prepare the feature branch: {0}",
   "GDW is already preparing a feature branch.": "GDW is already preparing a feature branch.",
+  "GDW: Choose a submodule of {0}": "GDW: Choose a submodule of {0}",
   "GDW: Choose a module": "GDW: Choose a module",
   "Configuration file not found: {0}.": "Configuration file not found: {0}.",
   "GDW could not read {0} as a file inside the repository.": "GDW could not read {0} as a file inside the repository.",
