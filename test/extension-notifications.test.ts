@@ -6,7 +6,11 @@ import { test } from "node:test";
 
 test("a visible warning does not prevent a new GDW run after correcting the base", { timeout: 2_000 }, async () => {
   let command: (() => Promise<void>) | undefined;
-  let baseProblem: "not-main" | undefined = "not-main";
+  let baseProblem: "not-main" | "dirty" | undefined = "not-main";
+  let branch: string | undefined;
+  let confirmSwitch = false;
+  let switches = 0;
+  let offers = 0;
   const warnings: string[] = [];
   let reviews = 0;
   let continueReview = false;
@@ -21,12 +25,18 @@ test("a visible warning does not prevent a new GDW run after correcting the base
       },
     },
     l10n: { t: (message: string) => message },
-    workspace: { isTrusted: true, workspaceFolders: [{ uri: root }] },
+    workspace: { isTrusted: true, workspaceFolders: [{ uri: root }], textDocuments: [] },
     window: {
       createOutputChannel: () => output,
       showWarningMessage(message: string) {
         warnings.push(message);
         return new Promise<undefined>(() => {});
+      },
+      async showInformationMessage(_message: string, _options?: unknown, action?: string) {
+        if (action) {
+          offers++;
+        }
+        return confirmSwitch ? action : undefined;
       },
       async showQuickPick(items: { prefix?: string }[]) {
         if (items[0]?.prefix) {
@@ -50,7 +60,9 @@ test("a visible warning does not prevent a new GDW run after correcting the base
       }),
     },
     "./feature-branch.js": {
-      inspectFeatureBase: async () => baseProblem ? { problem: baseProblem } : { commit: "sample-commit" },
+      inspectFeatureBase: async () => baseProblem ? { problem: baseProblem, branch } : { commit: "sample-commit" },
+      switchToMainArgs: ["switch", "main"],
+      switchToMain: async () => { switches++; },
     },
     "./git-status.js": {
       gitStatusArgs: [], remoteMainArgs: [],
@@ -77,4 +89,20 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   continueReview = true;
   await command();
   assert.deepEqual(offeredPrefixes, ["fix/", "docs/"]);
+
+  branch = "feature/example";
+  baseProblem = "dirty";
+  await command();
+  assert.match(warnings.at(-1) ?? "", /uncommitted changes/);
+  assert.equal(offers, 0);
+
+  baseProblem = "not-main";
+  await command();
+  assert.equal(offers, 1);
+  assert.equal(switches, 0);
+
+  confirmSwitch = true;
+  await command();
+  assert.equal(offers, 2);
+  assert.equal(switches, 1);
 });

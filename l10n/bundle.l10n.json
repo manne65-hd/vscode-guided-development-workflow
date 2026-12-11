@@ -44,5 +44,11 @@
   "Invalid configuration in {0}: {1}": "Invalid configuration in {0}: {1}",
   "Configuration file {0} contains invalid JSONC.": "Configuration file {0} contains invalid JSONC.",
   "GDW: What kind of task is this?": "GDW: What kind of task is this?",
-  "Edit the branch name after the fixed prefix {0}.": "Edit the branch name after the fixed prefix {0}."
+  "Edit the branch name after the fixed prefix {0}.": "Edit the branch name after the fixed prefix {0}.",
+  "You are on {0} and have uncommitted changes. Review and resolve them before switching to main.": "You are on {0} and have uncommitted changes. Review and resolve them before switching to main.",
+  "Save or close unsaved files in this repository before switching to main.": "Save or close unsaved files in this repository before switching to main.",
+  "Switch to main": "Switch to main",
+  "The working tree on {0} is clean. Switch to local main?": "The working tree on {0} is clean. Switch to local main?",
+  "Switched to local main. Run GDW again to prepare a branch.": "Switched to local main. Run GDW again to prepare a branch.",
+  "GDW could not switch to main: {0}": "GDW could not switch to main: {0}"
 }

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
-import { checkFeatureBranchName, createFeatureBranch, inspectFeatureBase, suggestBranchSuffix } from "../src/feature-branch.js";
+import { checkFeatureBranchName, createFeatureBranch, inspectFeatureBase, suggestBranchSuffix, switchToMain } from "../src/feature-branch.js";
 import { saveGuide } from "../src/save-guide.js";
 
 const git = promisify(execFile);
@@ -38,7 +38,7 @@ test("feature branch preflight requires current, clean main with no Git operatio
 
   const dirty = join(root, "dirty.txt");
   await writeFile(dirty, "local untracked content");
-  assert.deepEqual(await inspectFeatureBase(root), { problem: "dirty" });
+  assert.deepEqual(await inspectFeatureBase(root), { problem: "dirty", branch: "main" });
   await unlink(dirty);
   const marker = join(root, ".git", "CHERRY_PICK_HEAD");
   await writeFile(marker, commit + "\n");
@@ -68,5 +68,18 @@ test("feature branch preflight requires current, clean main with no Git operatio
   assert.match((await commands(["status", "--short"])).stdout, /\?\? \.branch-guides\//);
   assert.equal(await checkFeatureBranchName(root, name), "taken");
   assert.equal(await checkFeatureBranchName(root, "feature/inventory"), "taken");
-  assert.deepEqual(await inspectFeatureBase(root), { problem: "not-main" });
+  assert.deepEqual(await inspectFeatureBase(root), { problem: "dirty", branch: name });
+  assert.equal(await switchToMain(root, name), "dirty");
+  assert.equal((await commands(["branch", "--show-current"])).stdout.trim(), name);
+  assert.equal(await readFile(saved, "utf8"), "# Feature guide\n");
+
+  await commands(["add", "--", saved]);
+  await commands([...commitArgs, "Save feature guide locally"]);
+  const featureCommit = (await commands(["rev-parse", "HEAD"])).stdout.trim();
+  assert.deepEqual(await inspectFeatureBase(root), { problem: "not-main", branch: name });
+  assert.equal(await switchToMain(root, "feature/some-other-branch"), "base-changed");
+  assert.equal(await switchToMain(root, name), undefined);
+  assert.equal((await commands(["branch", "--show-current"])).stdout.trim(), "main");
+  assert.equal((await commands(["rev-parse", "HEAD"])).stdout.trim(), base.commit);
+  assert.equal((await commands(["rev-parse", name])).stdout.trim(), featureCommit);
 });

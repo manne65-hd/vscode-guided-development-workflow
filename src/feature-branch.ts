@@ -5,7 +5,7 @@ import { compareMainWithOrigin, runGit } from "./git-status.js";
 export type BaseProblem = "wrong-root" | "not-main" | "operation-in-progress" | "dirty"
   | "no-commit" | "different" | "unavailable" | "base-changed";
 
-export type FeatureBase = { commit: string } | { problem: BaseProblem };
+export type FeatureBase = { commit: string } | { problem: BaseProblem; branch?: string };
 
 export function suggestBranchSuffix(moduleId: string, title: string): string {
   function slug(text: string): string {
@@ -34,17 +34,15 @@ async function hasWorkingTreeChanges(root: string): Promise<boolean> {
   return stdout.length > 0;
 }
 
-export async function inspectFeatureBase(root: string): Promise<FeatureBase> {
+async function inspectWorkingTree(root: string): Promise<
+  { branch: string } | { problem: BaseProblem; branch?: string }
+> {
   const { stdout: top } = await runGit(root, ["rev-parse", "--show-toplevel"]);
   if (relative(await realpath(root), await realpath(top.trimEnd())) !== "") {
     return { problem: "wrong-root" };
   }
 
   const { stdout: branch } = await runGit(root, ["branch", "--show-current"]);
-  if (branch.trim() !== "main") {
-    return { problem: "not-main" };
-  }
-
   const operations = ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START",
     "rebase-apply", "rebase-merge", "sequencer"];
   const { stdout: paths } = await runGit(root, [
@@ -62,7 +60,18 @@ export async function inspectFeatureBase(root: string): Promise<FeatureBase> {
   }
 
   if (await hasWorkingTreeChanges(root)) {
-    return { problem: "dirty" };
+    return { problem: "dirty", branch: branch.trim() };
+  }
+  return { branch: branch.trim() };
+}
+
+export async function inspectFeatureBase(root: string): Promise<FeatureBase> {
+  const workingTree = await inspectWorkingTree(root);
+  if ("problem" in workingTree) {
+    return workingTree;
+  }
+  if (workingTree.branch !== "main") {
+    return workingTree.branch ? { problem: "not-main", branch: workingTree.branch } : { problem: "not-main" };
   }
 
   let commit: string | undefined;
@@ -86,6 +95,22 @@ export async function inspectFeatureBase(root: string): Promise<FeatureBase> {
     return { problem: "dirty" };
   }
   return (await currentMainCommit(root)) === commit ? { commit } : { problem: "base-changed" };
+}
+
+export const switchToMainArgs = [
+  "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "switch",
+  "--no-guess", "--no-overwrite-ignore", "--no-recurse-submodules", "main",
+] as const;
+
+export async function switchToMain(root: string, expectedBranch: string): Promise<BaseProblem | undefined> {
+  const workingTree = await inspectWorkingTree(root);
+  if ("problem" in workingTree) {
+    return workingTree.problem;
+  }
+  if (workingTree.branch !== expectedBranch) {
+    return "base-changed";
+  }
+  await runGit(root, switchToMainArgs);
 }
 
 export async function checkFeatureBranchName(root: string, name: string): Promise<"invalid" | "taken" | undefined> {
