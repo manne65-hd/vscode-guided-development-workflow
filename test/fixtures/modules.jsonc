@@ -1,3 +1,4 @@
+  // Stable module IDs are referenced by the questionnaire.
 {
   "receiving": {
     "name": "Goods Receiving",

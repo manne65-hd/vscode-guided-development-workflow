@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { parse, type ParseError } from "jsonc-parser";
 import { parseModuleCatalog, parseQuestionnaire } from "../src/configuration.js";
 import { generateGuide, questionsForModule } from "../src/index.js";
 
@@ -9,8 +10,21 @@ function fixture(name: string): string {
   return readFileSync(join("test", "fixtures", name), "utf8");
 }
 
-const modules = parseModuleCatalog(JSON.parse(fixture("modules.json")));
-const questions = parseQuestionnaire(JSON.parse(fixture("branch-rules.json")), modules);
+type RulesFixture = { generalQuestions: { id: string }[]; questions: { id: string; modules?: string[] }[] };
+
+function parseFixture(text: string) {
+  const errors: ParseError[] = [];
+  const rules = parse(text, errors, { allowTrailingComma: true });
+  assert.deepEqual(errors, []);
+  return rules;
+}
+
+function rulesFixture(text = fixture("branch-rules.jsonc")): RulesFixture {
+  return parseFixture(text);
+}
+
+const modules = parseModuleCatalog(parseFixture(fixture("modules.jsonc")));
+const questions = parseQuestionnaire(rulesFixture(), modules);
 const answers = new Map([
   ["apiImpact", "compatible"],
   ["schemaChange", "yes"],
@@ -67,15 +81,15 @@ test("uncertain API impact replaces compatibility guidance", () => {
 });
 
 test("configuration identifies an unknown module and its question", () => {
-  const invalid = fixture("branch-rules.json").replace('"receiving"', '"recieving"');
+  const invalid = fixture("branch-rules.jsonc").replace('"receiving"', '"recieving"');
   assert.throws(
-    () => parseQuestionnaire(JSON.parse(invalid), modules),
+    () => parseQuestionnaire(rulesFixture(invalid), modules),
     /Question "referenceRequirement" references unknown module "recieving"/,
   );
 });
 
 test("legacy questionnaires keep mixed question order and module filtering", () => {
-  const rules = JSON.parse(fixture("branch-rules.json"));
+  const rules = rulesFixture();
   const [first, ...rest] = rules.generalQuestions;
   const legacy = parseQuestionnaire({ questions: [first, ...rules.questions, ...rest] }, modules);
 
@@ -90,14 +104,14 @@ test("legacy questionnaires keep mixed question order and module filtering", () 
 });
 
 test("split questionnaires reject duplicate question IDs across both groups", () => {
-  const rules = JSON.parse(fixture("branch-rules.json"));
+  const rules = rulesFixture();
   rules.questions[0].id = rules.generalQuestions[0].id;
 
   assert.throws(() => parseQuestionnaire(rules, modules), /duplicate ID "apiImpact"/);
 });
 
 test("split questionnaires reject questions in the wrong group", () => {
-  const rules = JSON.parse(fixture("branch-rules.json"));
+  const rules = rulesFixture();
   const scoped = rules.questions[0];
   const general = rules.generalQuestions[0];
 

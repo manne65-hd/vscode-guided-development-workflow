@@ -1,5 +1,6 @@
 import { readFile, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
+import { parse, type ParseError } from "jsonc-parser";
 import { defaultGuidePath, guidePathParts } from "./guide-path.js";
 
 type Module = {
@@ -171,8 +172,8 @@ export function parseQuestionnaire(
   return [...generalQuestions, ...moduleQuestions];
 }
 
-const moduleCatalogPath = "config/modules.json";
-const branchRulesPath = ".vscode/branch-rules.json";
+const moduleCatalogPath = "config/gdw/modules.jsonc";
+const branchRulesPath = "config/gdw/branch-rules.jsonc";
 
 export class ProjectConfigurationError extends Error {
   constructor(
@@ -184,7 +185,7 @@ export class ProjectConfigurationError extends Error {
   }
 }
 
-async function readProjectJson(root: string, file: string): Promise<unknown> {
+async function readProjectJsonc(root: string, file: string): Promise<unknown> {
   let text: string;
   try {
     const target = await realpath(join(root, file));
@@ -202,7 +203,13 @@ async function readProjectJson(root: string, file: string): Promise<unknown> {
   }
 
   try {
-    return JSON.parse(text.replace(/^\uFEFF/, ""));
+    const source = text.replace(/^\uFEFF/, "");
+    const errors: ParseError[] = [];
+    const result: unknown = parse(source, errors, { allowTrailingComma: true });
+    if (errors.length) {
+      throw new SyntaxError("Invalid JSONC.");
+    }
+    return result;
   } catch {
     throw new ProjectConfigurationError(file, "invalid-json");
   }
@@ -218,9 +225,9 @@ function validateProjectFile<T>(file: string, validate: () => T): T {
 
 export async function loadProjectConfiguration(root: string) {
   const repositoryRoot = await realpath(root);
-  const catalog = await readProjectJson(repositoryRoot, moduleCatalogPath);
+  const catalog = await readProjectJsonc(repositoryRoot, moduleCatalogPath);
   const modules = validateProjectFile(moduleCatalogPath, () => parseModuleCatalog(catalog));
-  const rules = await readProjectJson(repositoryRoot, branchRulesPath);
+  const rules = await readProjectJsonc(repositoryRoot, branchRulesPath);
   return validateProjectFile(branchRulesPath, () => ({
     modules,
     questions: parseQuestionnaire(rules, modules),
