@@ -14,7 +14,7 @@ The core feature preparation workflow is available in the early beta. This snaps
 
 - Quick Picks are the default. The personal VS Code setting `gdw.useWebview` enables a form for the task type, module, submodule, task description and answers. The Webview also shows the branch review and final confirmation in the same tab. Workspace settings cannot override this preference.
 - GDW provides English and German interface text. Questionnaire content comes from the repository. The guide records the task, selected module path, Git context, answers, guidance, AI implementation instructions and acceptance checklist.
-- The current guide uses the configured `guidePath`, with `.branch-guides/BRANCH_GUIDE.md` as the default. GDW also writes an identical copy to `.branch-history/open/<prefix>/`. The filename separates the remaining branch segments with `--` and ends with a UTC timestamp to the minute, for example `inventory--stock-counts--correct-totals_2026-12-11_18-42.md`. GDW preserves existing archive copies.
+- The current guide uses the configured `guidePath`, with `.ai-local/BRANCH_GUIDE.md` as the default. GDW also writes an identical copy to `.branch-history/open/<prefix>/`. The filename separates the remaining branch segments with `--` and ends with a UTC timestamp to the minute, for example `inventory--stock-counts--correct-totals_2026-12-11_18-42.md`. GDW preserves existing archive copies.
 
 ## Submodule example
 
