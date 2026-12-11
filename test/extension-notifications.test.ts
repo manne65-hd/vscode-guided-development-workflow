@@ -74,6 +74,11 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   const exports: { activate?: (context: { subscriptions: unknown[] }) => void } = {};
   const requireExtensionDependency = createRequire(extensionPath);
   const loadExtension = compileFunction(readFileSync(extensionPath, "utf8"), ["exports", "require"]);
+  const uiPath = requireExtensionDependency.resolve("./quick-pick-ui.js");
+  const loadUi = compileFunction(readFileSync(uiPath, "utf8"), ["exports", "require"]);
+  const quickPickUi = {};
+  loadUi(quickPickUi, (id: string) => dependencies[id] ?? requireExtensionDependency(id));
+  dependencies["./quick-pick-ui.js"] = quickPickUi;
   loadExtension(exports, (id: string) => dependencies[id] ?? requireExtensionDependency(id));
   exports.activate?.({ subscriptions: [] });
   assert.ok(command);
