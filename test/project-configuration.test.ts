@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { loadProjectConfiguration } from "../src/configuration.js";
+import { loadProjectConfiguration, parseBranchPrefixes } from "../src/configuration.js";
 
 async function createProject(t: TestContext): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "gdw-project-config-"));
@@ -16,6 +16,7 @@ async function createProject(t: TestContext): Promise<string> {
 const catalog = JSON.stringify({ dispatch: { name: "Versand", description: "Dispatch orders." } });
 const rules = {
   guidePath: "docs/FEATURE.md",
+  branchPrefixes: [{ prefix: "fix/", label: "Fix", description: "Repair an issue." }],
   generalQuestions: [],
   questions: [{
     id: "batch",
@@ -35,6 +36,7 @@ test("loads the selected repository's catalog, questionnaire and guide path", as
   assert.equal(config.modules.get("dispatch")?.name, "Versand");
   assert.deepEqual(config.questions.map(({ id }) => id), ["batch"]);
   assert.equal(config.guidePath, "docs/FEATURE.md");
+  assert.deepEqual(config.branchPrefixes, rules.branchPrefixes);
 });
 
 test("reports the exact missing file without falling back to bundled examples", async (t) => {
@@ -74,4 +76,14 @@ test("rejects a configuration directory link pointing outside the repository", a
   await assert.rejects(loadProjectConfiguration(root), {
     file: "config/modules.json", problem: "unreadable",
   });
+});
+
+test("validates branch prefixes and preserves their configured order", () => {
+  const fix = { prefix: "fix/", label: "Fix a bug", description: "Repair a defect." };
+  const docs = { prefix: "docs/", label: "Update documentation", description: "Update a guide." };
+  assert.deepEqual(parseBranchPrefixes({ branchPrefixes: [fix, docs] }), [fix, docs]);
+  assert.equal(parseBranchPrefixes({}), undefined);
+  assert.throws(() => parseBranchPrefixes({ branchPrefixes: [] }), /at least one/);
+  assert.throws(() => parseBranchPrefixes({ branchPrefixes: [fix, fix] }), /duplicate ID/);
+  assert.throws(() => parseBranchPrefixes({ branchPrefixes: [{ ...fix, prefix: "fix//" }] }), /ending in/);
 });

@@ -5,15 +5,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
-import { checkFeatureBranchName, createFeatureBranch, inspectFeatureBase, suggestFeatureBranch } from "../src/feature-branch.js";
+import { checkFeatureBranchName, createFeatureBranch, inspectFeatureBase, suggestBranchSuffix } from "../src/feature-branch.js";
 import { saveGuide } from "../src/save-guide.js";
 
 const git = promisify(execFile);
 
 test("branch suggestions keep text readable in kebab-case and provide a fallback", () => {
-  assert.equal(suggestFeatureBranch("Inventory", "Bestände   anzeigen"), "feature/inventory/bestaende-anzeigen");
-  assert.equal(suggestFeatureBranch("Stock_Updates", "Éditer déjà"), "feature/stock-updates/editer-deja");
-  assert.equal(suggestFeatureBranch("inventory", "!?"), "feature/inventory/task");
+  assert.equal(suggestBranchSuffix("Inventory", "Bestände   anzeigen"), "inventory/bestaende-anzeigen");
+  assert.equal(suggestBranchSuffix("Stock_Updates", "Éditer déjà"), "stock-updates/editer-deja");
+  assert.equal(suggestBranchSuffix("inventory", "!?"), "inventory/task");
 });
 
 test("feature branch preflight requires current, clean main with no Git operation in progress", async (t) => {

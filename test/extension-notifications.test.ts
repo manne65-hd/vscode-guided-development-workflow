@@ -9,6 +9,8 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   let baseProblem: "not-main" | undefined = "not-main";
   const warnings: string[] = [];
   let reviews = 0;
+  let continueReview = false;
+  const offeredPrefixes: string[] = [];
   const root = { scheme: "file", fsPath: "/sample" };
   const output = { appendLine() {}, append() {}, show() {} };
   const vscode = {
@@ -26,14 +28,27 @@ test("a visible warning does not prevent a new GDW run after correcting the base
         warnings.push(message);
         return new Promise<undefined>(() => {});
       },
-      showQuickPick() {
+      async showQuickPick(items: { prefix?: string }[]) {
+        if (items[0]?.prefix) {
+          offeredPrefixes.push(...items.map((item) => item.prefix ?? ""));
+          return undefined;
+        }
         reviews++;
-        return Promise.resolve(undefined);
+        return continueReview ? items[0] : undefined;
       },
     },
   };
   const dependencies: Record<string, unknown> = {
     vscode,
+    "./configuration.js": {
+      defaultBranchPrefix: "feature/",
+      loadProjectConfiguration: async () => ({
+        branchPrefixes: [
+          { prefix: "fix/", label: "Fix", description: "Repair a defect." },
+          { prefix: "docs/", label: "Docs", description: "Update a guide." },
+        ],
+      }),
+    },
     "./feature-branch.js": {
       inspectFeatureBase: async () => baseProblem ? { problem: baseProblem } : { commit: "sample-commit" },
     },
@@ -58,4 +73,8 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   await command();
   assert.equal(reviews, 1);
   assert.equal(warnings.length, 1);
+
+  continueReview = true;
+  await command();
+  assert.deepEqual(offeredPrefixes, ["fix/", "docs/"]);
 });

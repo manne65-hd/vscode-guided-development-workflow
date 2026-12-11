@@ -7,14 +7,14 @@ export type BaseProblem = "wrong-root" | "not-main" | "operation-in-progress" | 
 
 export type FeatureBase = { commit: string } | { problem: BaseProblem };
 
-export function suggestFeatureBranch(moduleId: string, title: string): string {
+export function suggestBranchSuffix(moduleId: string, title: string): string {
   function slug(text: string): string {
     return text.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe")
       .replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFKD")
       .replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   }
 
-  return `feature/${slug(moduleId) || "module"}/${slug(title) || "task"}`;
+  return `${slug(moduleId) || "module"}/${slug(title) || "task"}`;
 }
 
 async function currentMainCommit(root: string): Promise<string | undefined> {
