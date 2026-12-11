@@ -1,7 +1,7 @@
-import { join } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import * as vscode from "vscode";
 import { defaultBranchPrefix, loadProjectConfiguration, ProjectConfigurationError } from "./configuration.js";
-import { checkFeatureBranchName, createFeatureBranch, featureBranchArgs, inspectFeatureBase, suggestBranchSuffix, type BaseProblem } from "./feature-branch.js";
+import { checkFeatureBranchName, createFeatureBranch, featureBranchArgs, inspectFeatureBase, suggestBranchSuffix, switchToMain, switchToMainArgs, type BaseProblem } from "./feature-branch.js";
 import { gitStatusArgs, readGitStatus, remoteMainArgs } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
 import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "./save-guide.js";
@@ -40,6 +40,53 @@ function baseProblemMessage(problem: BaseProblem): string {
   return messages[problem];
 }
 
+function hasUnsavedFiles(root: string): boolean {
+  return vscode.workspace.textDocuments.some((document) => {
+    if (!document.isDirty || document.uri.scheme !== "file") {
+      return false;
+    }
+    const path = relative(root, document.uri.fsPath);
+    return !isAbsolute(path) && path !== ".." && !path.startsWith(".." + sep);
+  });
+}
+
+async function offerSwitchToMain(root: string, branch: string, output: vscode.OutputChannel): Promise<void> {
+  const unsaved = vscode.l10n.t("Save or close unsaved files in this repository before switching to main.");
+  if (hasUnsavedFiles(root)) {
+    void vscode.window.showWarningMessage(unsaved);
+    return;
+  }
+  const action = vscode.l10n.t("Switch to main");
+  const answer = await vscode.window.showInformationMessage(
+    vscode.l10n.t("The working tree on {0} is clean. Switch to local main?", branch),
+    { modal: true },
+    action,
+  );
+  if (answer !== action) {
+    return;
+  }
+  if (hasUnsavedFiles(root)) {
+    void vscode.window.showWarningMessage(unsaved);
+    return;
+  }
+
+  try {
+    const problem = await switchToMain(root, branch);
+    if (problem) {
+      void vscode.window.showWarningMessage(baseProblemMessage(problem));
+      return;
+    }
+    output.appendLine(`> git ${switchToMainArgs.join(" ")}`);
+    const message = vscode.l10n.t("Switched to local main. Run GDW again to prepare a branch.");
+    output.appendLine(message);
+    void vscode.window.showInformationMessage(message);
+  } catch (error) {
+    const message = vscode.l10n.t("GDW could not switch to main: {0}", error instanceof Error ? error.message : String(error));
+    output.appendLine(message);
+    void vscode.window.showErrorMessage(message);
+  }
+}
+
 async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Promise<string | undefined> {
   output.appendLine(vscode.l10n.t("Repository: {0}", root.fsPath));
   output.appendLine(vscode.l10n.t("Shows the current branch and changes in the working tree."));
@@ -55,7 +102,13 @@ async function showGitStatus(root: vscode.Uri, output: vscode.OutputChannel): Pr
     }
     const base = await inspectFeatureBase(root.fsPath);
     if ("problem" in base) {
-      const message = baseProblemMessage(base.problem);
+      if (base.problem === "not-main" && base.branch) {
+        await offerSwitchToMain(root.fsPath, base.branch, output);
+        return;
+      }
+      const message = base.problem === "dirty" && base.branch && base.branch !== "main"
+        ? vscode.l10n.t("You are on {0} and have uncommitted changes. Review and resolve them before switching to main.", base.branch)
+        : baseProblemMessage(base.problem);
       output.appendLine(message);
       output.appendLine("");
       void vscode.window.showWarningMessage(message);
