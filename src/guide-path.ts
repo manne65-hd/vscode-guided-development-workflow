@@ -1,4 +1,4 @@
-export const defaultGuidePath = ".branch-guides/BRANCH_GUIDE.md";
+export const defaultGuidePath = ".ai-local/BRANCH_GUIDE.md";
 
 export function branchHistoryGuidePath(branchName: string, createdAt: Date): string {
   const [prefix, ...segments] = branchName.split("/");

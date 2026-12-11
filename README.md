@@ -8,9 +8,11 @@ GDW is a framework-independent VS Code extension that guides developers through 
 
 - Checks that the working tree is clean, that `main` is checked out and that it matches the current `main` on `origin`.
 - Asks general questions before asking questions specific to the selected module. Uses the answers to generate guidance and a checklist.
-- Suggests an editable branch name such as `feature/inventory/show-stock-levels`. After confirmation, GDW creates and switches to the branch and saves the guide to `.branch-guides/BRANCH_GUIDE.md` by default.
+- Suggests an editable branch name such as `feature/inventory/show-stock-levels`. After confirmation, GDW creates and switches to the branch and saves the guide to `.ai-local/BRANCH_GUIDE.md` by default.
 
 GDW reads its configuration from the opened repository root. Add the module catalog at `config/gdw/modules.jsonc` and the questionnaire at `config/gdw/branch-rules.jsonc`. To try GDW, copy [modules.jsonc](test/fixtures/modules.jsonc) and [branch-rules.jsonc](test/fixtures/branch-rules.jsonc) to those paths in your disposable repository, then commit and push them on `main`.
+
+Add `/.ai-local/` to the consuming repository's `.gitignore` to keep the active guide local. GDW also writes an archive copy under `.branch-history/open/` for version control. An explicit `guidePath` in `branch-rules.jsonc` takes precedence over the default. Existing guides stay at their original paths.
 
 The optional `branchPrefixes` array controls the task types and their display order. Each entry supplies a lowercase `prefix` ending in `/`, a `label`, and a `description`. The chosen prefix stays fixed when editing the proposed branch name. Existing rulesets without this array use `feature/`. Both configuration files accept comments and trailing commas.
 

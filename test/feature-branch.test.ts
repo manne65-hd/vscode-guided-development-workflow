@@ -6,6 +6,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
 import { checkFeatureBranchName, createFeatureBranch, inspectFeatureBase, suggestBranchSuffix, switchToMain } from "../src/feature-branch.js";
+import { parseGuidePath } from "../src/configuration.js";
+import { branchHistoryGuidePath } from "../src/guide-path.js";
 import { saveGuide } from "../src/save-guide.js";
 
 const git = promisify(execFile);
@@ -28,6 +30,8 @@ test("feature branch preflight requires current, clean main with no Git operatio
     "-c", "commit.gpgSign=false", "commit", "--allow-empty", "-m"];
 
   assert.deepEqual(await inspectFeatureBase(root), { problem: "no-commit" });
+  await writeFile(join(root, ".gitignore"), "/.ai-local/\n");
+  await commands(["add", "--", ".gitignore"]);
   await commands([...commitArgs, "Initial"]);
   assert.deepEqual(await inspectFeatureBase(root), { problem: "unavailable" });
   await commands(["remote", "add", "origin", remote]);
@@ -63,9 +67,12 @@ test("feature branch preflight requires current, clean main with no Git operatio
   assert.equal((await commands(["branch", "--show-current"])).stdout.trim(), name);
   assert.equal((await commands(["rev-parse", "HEAD"])).stdout.trim(), base.commit);
   assert.equal((await commands(["rev-parse", "main"])).stdout.trim(), base.commit);
-  const saved = await saveGuide(root, ".branch-guides/BRANCH_GUIDE.md", "# Feature guide\n");
-  assert.equal(await readFile(saved, "utf8"), "# Feature guide\n");
-  assert.match((await commands(["status", "--short"])).stdout, /\?\? \.branch-guides\//);
+  const content = "# Feature guide\n";
+  const saved = await saveGuide(root, parseGuidePath({}), content);
+  const archive = await saveGuide(root, branchHistoryGuidePath(name, new Date("2026-12-11T18:42:00Z")), content);
+  assert.equal(await readFile(saved, "utf8"), content);
+  assert.equal(await readFile(archive, "utf8"), content);
+  assert.equal((await commands(["status", "--short"])).stdout.trim(), "?? .branch-history/");
   assert.equal(await checkFeatureBranchName(root, name), "taken");
   assert.equal(await checkFeatureBranchName(root, "feature/inventory"), "taken");
   assert.deepEqual(await inspectFeatureBase(root), { problem: "dirty", branch: name });
@@ -73,7 +80,7 @@ test("feature branch preflight requires current, clean main with no Git operatio
   assert.equal((await commands(["branch", "--show-current"])).stdout.trim(), name);
   assert.equal(await readFile(saved, "utf8"), "# Feature guide\n");
 
-  await commands(["add", "--", saved]);
+  await commands(["add", "--", archive]);
   await commands([...commitArgs, "Save feature guide locally"]);
   const featureCommit = (await commands(["rev-parse", "HEAD"])).stdout.trim();
   assert.deepEqual(await inspectFeatureBase(root), { problem: "not-main", branch: name });

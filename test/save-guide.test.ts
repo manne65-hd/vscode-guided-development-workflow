@@ -7,8 +7,8 @@ import { branchHistoryGuidePath } from "../src/guide-path.js";
 import { parseGuidePath } from "../src/configuration.js";
 import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "../src/save-guide.js";
 
-test("the guide path defaults to the branch guides folder and accepts a custom path", () => {
-  assert.equal(parseGuidePath({}), ".branch-guides/BRANCH_GUIDE.md");
+test("the guide path defaults to the local guide folder and accepts a custom path", () => {
+  assert.equal(parseGuidePath({}), ".ai-local/BRANCH_GUIDE.md");
   assert.equal(parseGuidePath({ guidePath: "docs/Feature guide.md" }), "docs/Feature guide.md");
 });
 
@@ -47,7 +47,7 @@ test("saving creates a UTF-8 guide at the default path and preserves it on colli
   const saved = await saveGuide(root, path, content);
 
   assert.equal(await readFile(saved, "utf8"), content);
-  assert.deepEqual(await readdir(join(root, ".branch-guides")), ["BRANCH_GUIDE.md"]);
+  assert.deepEqual(await readdir(join(root, ".ai-local")), ["BRANCH_GUIDE.md"]);
   await assert.rejects(saveGuide(root, path, "# Replacement"), GuideAlreadyExistsError);
   assert.equal(await readFile(saved, "utf8"), content);
 });

@@ -95,7 +95,7 @@ test("the Webview rejects invalid messages and closing it cancels the form", { t
   const checked: string[] = [];
   const review = {
     baseCommit: "sample-commit",
-    target: ".branch-guides/BRANCH_GUIDE.md",
+    target: ".ai-local/BRANCH_GUIDE.md",
     replaceGuide: true,
     checkBranchName: async (name: string) => {
       checked.push(name);
