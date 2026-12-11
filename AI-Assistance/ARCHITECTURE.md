@@ -1,6 +1,6 @@
 # Architecture proposal
 
-TypeScript VS Code extension, framework-neutral, no application runtime dependency. Use standard VS Code dialogs initially. Keep questionnaire evaluation and guide generation shared when the Webview form is added. Separate configuration parsing/validation, questionnaire evaluation, Git adapter, Markdown generation and UI orchestration to permit unit testing. Avoid unnecessary abstractions.
+TypeScript VS Code extension, framework-neutral, no application runtime dependency. Use standard VS Code dialogs initially. Quick Picks and the optional Webview form share questionnaire evaluation and guide generation. Separate configuration parsing/validation, questionnaire evaluation, Git adapter, Markdown generation and UI orchestration to permit unit testing. Avoid unnecessary abstractions.
 
 ## UI localization
 
@@ -16,8 +16,10 @@ flowchart LR
     QuickPick -->|Selections or cancellation| Workflow
     Workflow -->|Git checks and branch creation| Git[Git adapter]
     Workflow -->|Generate and save| Guide[Guide and archive copy]
-    Webview[Future Webview] -.->|Same inputs and cancellation| Workflow
+    Webview[Optional Webview] -.->|Same inputs and cancellation| Workflow
 ```
+
+The Webview receives display data and submits selections. GDW validates those selections against the loaded configuration before proposing a branch name. The user-only `gdw.useWebview` setting defaults to false.
 
 ## Two independent inputs
 1. Application module catalog (`config/gdw/modules.jsonc`): stable technical IDs, display names and descriptions. The application owns this information; extension only reads it. Other projects may manually create a catalog or export their existing metadata to the supported JSON format. No PHP execution or framework-specific importers.

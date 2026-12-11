@@ -10,6 +10,17 @@
   "main": "./dist/src/extension.js",
   "l10n": "./l10n",
   "contributes": {
+    "configuration": {
+      "title": "GDW",
+      "properties": {
+        "gdw.useWebview": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "%configuration.useWebview.description%"
+        }
+      }
+    },
     "commands": [
       {
         "command": "gdw.previewSampleBranchGuide",

@@ -25,6 +25,8 @@ The remote comparison supports local and HTTPS remotes. For private HTTPS reposi
 3. In the test window, open the root of a disposable local Git repository with a clean `main` that matches `main` on `origin`. A local bare repository can serve as `origin`.
 4. Open the Command Palette and run **GDW: Prepare Feature Branch**.
 
+GDW uses Quick Picks by default. Enable `gdw.useWebview` in your VS Code user settings to select the task type, module and optional submodule, describe the task, and answer the questionnaire in one form. The Webview also lets you review and edit the branch name and confirm branch creation and file changes before GDW proceeds.
+
 Run `npm test` to build the extension and run the automated tests. Public release and the proposed MIT license are subject to approval and rights clearance. Keep confidential third-party information outside this repository.
 
 ## AI assistance
