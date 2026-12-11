@@ -29,6 +29,10 @@ GDW uses Quick Picks by default. Enable `gdw.useWebview` in your VS Code user se
 
 Run `npm test` to build the extension and run the automated tests. Public release and the proposed MIT license are subject to approval and rights clearance. Keep confidential third-party information outside this repository.
 
+## Repository rulesets
+
+GitHub rulesets are enabled for `main`. Changes go through a pull request, and the Windows build and test check must pass before merging.
+
 ## AI assistance
 
 [AGENTS.md](AGENTS.md) and [AI-Assistance/](AI-Assistance/) contain shared project documentation. Optional personal instructions belong in the ignored `.ai-local/` directory.
