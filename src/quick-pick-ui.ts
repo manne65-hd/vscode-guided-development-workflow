@@ -16,7 +16,7 @@ export async function confirmSwitchToMain(branch: string): Promise<boolean> {
 
 export async function inputBranchSuffix(prefix: string, value: string): Promise<string | undefined> {
   const suffix = await vscode.window.showInputBox({
-    title: vscode.l10n.t("GDW: Choose a feature branch name"),
+    title: vscode.l10n.t("GDW: Choose a branch name"),
     prompt: vscode.l10n.t("Edit the branch name after the fixed prefix {0}.", prefix),
     value,
     validateInput: (input) => !input || /\s/u.test(input) ? vscode.l10n.t("Enter a valid Git branch name.") : undefined,
@@ -89,7 +89,7 @@ export async function selectSubmodule(module: Module, submodules: NonNullable<Mo
 export async function inputTaskTitle(): Promise<string | undefined> {
   const title = await vscode.window.showInputBox({
     title: vscode.l10n.t("GDW: Describe the task"),
-    prompt: vscode.l10n.t("Enter a short description of the feature you want to prepare."),
+    prompt: vscode.l10n.t("Enter a short description of the task you want to prepare."),
     validateInput: (value) => value.trim() ? undefined : vscode.l10n.t("Enter a short task description."),
   });
   return title;

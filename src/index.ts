@@ -63,7 +63,7 @@ export function generateGuide(
     lines.push(
       `- Base: \`${baseBranch}\` at \`${baseCommit}\``,
       `- Base update: ${singleLine(updateOutcome)}`,
-      `- Feature branch: \`${branchName}\``,
+      `- Branch: \`${branchName}\``,
     );
   }
 

@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run GDW Prototype",
+      "name": "Run GDW",
       "type": "extensionHost",
       "request": "launch",
       "args": [

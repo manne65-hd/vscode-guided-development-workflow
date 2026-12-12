@@ -71,7 +71,7 @@ test("inventory receives general and parent questions", () => {
     summary: "Show stock levels in the inventory list.",
     git: undefined,
   }, questions, inventoryAnswers);
-  assert.doesNotMatch(guide, /delivery note reference|Base update:|Feature branch:/i);
+  assert.doesNotMatch(guide, /delivery note reference|Base update:|Branch:/i);
 });
 
 test("uncertain API impact replaces compatibility guidance", () => {

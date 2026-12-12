@@ -9,7 +9,7 @@ import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGu
 import * as ui from "./quick-pick-ui.js";
 import { buildWebviewForm, selectedModule } from "./webview-form.js";
 
-const previewCommand = "gdw.previewSampleBranchGuide";
+const prepareBranchCommand = "gdw.prepareBranch";
 
 async function localRepositoryRoot(rootMessage: string, trustMessage: string): Promise<vscode.Uri | undefined> {
   const folders = vscode.workspace.workspaceFolders;
@@ -31,12 +31,12 @@ async function localRepositoryRoot(rootMessage: string, trustMessage: string): P
 
 function baseProblemMessage(problem: BaseProblem): string {
   const messages: Record<BaseProblem, string> = {
-    "wrong-root": vscode.l10n.t("Open the root of the local Git working tree before creating a feature branch."),
-    "not-main": vscode.l10n.t("Switch to main before creating a feature branch."),
-    "operation-in-progress": vscode.l10n.t("Finish the Git operation in progress before creating a feature branch."),
-    dirty: vscode.l10n.t("The working tree has changes. Clean it before creating a feature branch."),
-    "no-commit": vscode.l10n.t("Create an initial commit on main before creating a feature branch."),
-    different: vscode.l10n.t("Local main and main on origin differ. Synchronize main before creating a feature branch."),
+    "wrong-root": vscode.l10n.t("Open the root of the local Git working tree before creating a branch."),
+    "not-main": vscode.l10n.t("Switch to main before creating a branch."),
+    "operation-in-progress": vscode.l10n.t("Finish the Git operation in progress before creating a branch."),
+    dirty: vscode.l10n.t("The working tree has changes. Clean it before creating a branch."),
+    "no-commit": vscode.l10n.t("Create an initial commit on main before creating a branch."),
+    different: vscode.l10n.t("Local main and main on origin differ. Synchronize main before creating a branch."),
     unavailable: vscode.l10n.t("GDW could not verify main on origin. Check that origin is reachable and has a main branch."),
     "base-changed": vscode.l10n.t("The base changed while GDW was preparing the branch. Run GDW again."),
   };
@@ -305,9 +305,9 @@ export function activate(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel("GDW");
   context.subscriptions.push(output);
   let busy = false;
-  context.subscriptions.push(vscode.commands.registerCommand(previewCommand, async () => {
+  context.subscriptions.push(vscode.commands.registerCommand(prepareBranchCommand, async () => {
     if (busy) {
-      ui.warn(vscode.l10n.t("GDW is already preparing a feature branch."));
+      ui.warn(vscode.l10n.t("GDW is already preparing a branch."));
       return;
     }
     busy = true;
@@ -326,7 +326,7 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
       const message = error instanceof Error ? error.message : String(error);
-      ui.error(vscode.l10n.t("GDW could not prepare the feature branch: {0}", message));
+      ui.error(vscode.l10n.t("GDW could not prepare the branch: {0}", message));
     } finally {
       busy = false;
     }
