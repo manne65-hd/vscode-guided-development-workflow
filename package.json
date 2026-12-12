@@ -24,9 +24,9 @@
     },
     "commands": [
       {
-        "command": "gdw.previewSampleBranchGuide",
-        "category": "%command.preview.category%",
-        "title": "%command.preview.title%"
+        "command": "gdw.prepareBranch",
+        "category": "%command.prepareBranch.category%",
+        "title": "%command.prepareBranch.title%"
       }
     ]
   },

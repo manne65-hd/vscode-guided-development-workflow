@@ -1,6 +1,6 @@
 # Guided Development Workflow (GDW)
 
-GDW is a framework-independent VS Code extension that guides developers through preparing a feature branch, understanding the Git checks and turning questionnaire answers into a Markdown guide for developers and AI assistants.
+GDW is a framework-independent VS Code extension that guides developers through preparing a branch, understanding the Git checks and turning questionnaire answers into a Markdown guide for developers and AI assistants.
 
 > **Early beta.** GDW was developed with assistance from OpenAI Codex. The core workflow has automated tests and has been tried manually in a disposable repository. A full human code review is pending. Use a disposable repository to try this version.
 
@@ -25,7 +25,7 @@ The remote comparison supports local and HTTPS remotes. For private HTTPS reposi
 1. Open the GDW project folder in VS Code and run `npm ci`.
 2. Press `Ctrl+F5` to open the Extension Development Host.
 3. In the test window, open the root of a disposable local Git repository with a clean `main` that matches `main` on `origin`. A local bare repository can serve as `origin`.
-4. Open the Command Palette and run **GDW: Prepare Feature Branch**.
+4. Open the Command Palette and run **GDW: Prepare Branch**.
 
 GDW uses Quick Picks by default. Enable `gdw.useWebview` in your VS Code user settings to select the task type, module and optional submodule, describe the task, and answer the questionnaire in one form. The Webview also lets you review and edit the branch name and confirm branch creation and file changes before GDW proceeds.
 

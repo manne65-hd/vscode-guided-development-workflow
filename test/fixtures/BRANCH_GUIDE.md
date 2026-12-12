@@ -7,7 +7,7 @@ Allow staff to record an optional supplier delivery note reference when creating
 - Module: Goods Receiving (`receiving`)
 - Base: `main` at `d34db33`
 - Base update: Already up to date
-- Feature branch: `feature/receiving-delivery-note-reference`
+- Branch: `feature/receiving-delivery-note-reference`
 
 ## Answers
 

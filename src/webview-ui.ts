@@ -15,7 +15,7 @@ type Task = NonNullable<ReturnType<typeof validateWebviewSubmission>>;
 export function showWebviewForm(form: WebviewForm, review: Review): Promise<(Task & { branchName: string }) | undefined> {
   const panel = vscode.window.createWebviewPanel(
     "gdw.prepareBranch",
-    vscode.l10n.t("GDW: Prepare Feature Branch"),
+    vscode.l10n.t("GDW: Prepare Branch"),
     vscode.ViewColumn.One,
     { enableScripts: true, localResourceRoots: [], retainContextWhenHidden: true },
   );
@@ -84,7 +84,7 @@ function renderForm(form: WebviewForm, review: Review): string {
   const nonce = randomBytes(18).toString("base64");
   const t = (message: string) => vscode.l10n.t(message);
   const labels = {
-    heading: t("Prepare Feature Branch"),
+    heading: t("Prepare Branch"),
     status: t("Local main and main on origin point to the same commit."),
     prefix: t("Task type"),
     module: t("Module"),
