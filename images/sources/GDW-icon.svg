@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     version="1.1"
+     width="1024"
+     height="1024"
+     viewBox="0 0 1024 1024">
+  <title>VS Code Extension Icon</title>
+  <desc>Standardkonforme 1024x1024 Vektorgrafik fuer VS Code Extension, abgestimmt auf die Master-PNG-Vorlage.</desc>
+
+  <!-- Aeusserer Squircle-Hintergrund mit exakt 41px Rahmenstaerke -->
+  <rect x="20.5" y="20.5" width="983" height="983" rx="205" ry="205"
+        fill="#e5ebf0" stroke="#1e293b" stroke-width="41" />
+
+  <!-- Orangene Git-Branch-Kurven (unter der blauen Hauptlinie und der UI-Karte) -->
+  <g fill="none" stroke="#ec580d" stroke-width="33" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Oberer Branch vom oberen Knoten zur Mitte -->
+    <path d="M 255 309 C 325 309, 365 348, 365 410 C 365 468, 405 511, 475 511" />
+    <!-- Unterer Branch vom unteren Knoten zur Mitte -->
+    <path d="M 235 660 C 235 568, 315 511, 415 511 L 478 511" />
+  </g>
+
+  <!-- Blaue vertikale Git-Hauptlinie und Knotenpunkte -->
+  <g>
+    <!-- Vertikale Linie -->
+    <line x1="221.5" y1="153" x2="221.5" y2="870"
+          stroke="#0582c3" stroke-width="33" stroke-linecap="round" />
+
+    <!-- Oberer Knoten -->
+    <circle cx="221.5" cy="308.5" r="40.5"
+            fill="#e5ebf0" stroke="#0582c3" stroke-width="25" />
+
+    <!-- Unterer Knoten -->
+    <circle cx="221.5" cy="716.5" r="40.5"
+            fill="#e5ebf0" stroke="#0582c3" stroke-width="25" />
+  </g>
+
+  <!-- Rechte UI-Fensterkarte -->
+  <g>
+    <!-- Weisser Kartenhintergrund -->
+    <rect x="479" y="206" width="400" height="612" rx="28" ry="28"
+          fill="#ffffff" />
+
+    <!-- Orangener Header-Balken oben in der Karte -->
+    <path d="M 479 234 A 28 28 0 0 1 507 206 L 851 206 A 28 28 0 0 1 879 234 L 879 276 L 479 276 Z"
+          fill="#ec580d" />
+
+    <!-- Trennlinie unter dem Header-Balken -->
+    <line x1="479" y1="276" x2="879" y2="276"
+          stroke="#283a50" stroke-width="16" />
+
+    <!-- Aeusserer Kartenrahmen -->
+    <rect x="479" y="206" width="400" height="612" rx="28" ry="28"
+          fill="none" stroke="#283a50" stroke-width="16" />
+
+    <!-- Dropdown-Feld -->
+    <rect x="527" y="354" width="304" height="73" rx="12" ry="12"
+          fill="#ffffff" stroke="#283a50" stroke-width="9" />
+    <!-- Dropdown-Pfeil (Dreieck) -->
+    <polygon points="774,381 806,381 790,402"
+             fill="#283a50" />
+
+    <!-- Text-Eingabefeld -->
+    <rect x="527" y="478" width="304" height="73" rx="12" ry="12"
+          fill="#ffffff" stroke="#283a50" stroke-width="9" />
+
+    <!-- Linke Checkbox (aktiviert mit Haekchen, das leicht ueber die Ecke ragt) -->
+    <path d="M 568 602 L 537 602 A 9 9 0 0 0 528 611 L 528 648 A 9 9 0 0 0 537 657 L 574 657 A 9 9 0 0 0 583 648 L 583 630"
+          fill="none" stroke="#283a50" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Haekchen -->
+    <polyline points="544,629 557,642 589,605"
+              fill="none" stroke="#283a50" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Rechte Checkbox (leer) -->
+    <rect x="632" y="602" width="56" height="55" rx="9" ry="9"
+          fill="#ffffff" stroke="#283a50" stroke-width="9" />
+
+    <!-- Radio-Button 1 (nicht ausgewaehlt) -->
+    <circle cx="554.5" cy="736.5" r="28.5"
+            fill="#ffffff" stroke="#283a50" stroke-width="9" />
+
+    <!-- Radio-Button 2 (ausgewaehlt) -->
+    <circle cx="651.5" cy="736.5" r="28.5"
+            fill="#ffffff" stroke="#283a50" stroke-width="9" />
+    <circle cx="651.5" cy="736.5" r="13"
+            fill="#283a50" />
+
+    <!-- Radio-Button 3 (nicht ausgewaehlt) -->
+    <circle cx="748.5" cy="736.5" r="28.5"
+            fill="#ffffff" stroke="#283a50" stroke-width="9" />
+  </g>
+</svg>
