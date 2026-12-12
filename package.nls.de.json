@@ -1,7 +1,7 @@
 {
   "extension.displayName": "Guided Development Workflow",
-  "extension.description": "Erstellt einen Feature-Branch und speichert einen aufgabenspezifischen Leitfaden anhand des Fragebogens im Repository.",
-  "command.preview.category": "GDW",
-  "command.preview.title": "Feature-Branch vorbereiten",
+  "extension.description": "Erstellt einen Branch und speichert einen aufgabenspezifischen Leitfaden anhand des Fragebogens im Repository.",
+  "command.prepareBranch.category": "GDW",
+  "command.prepareBranch.title": "Branch vorbereiten",
   "configuration.useWebview.description": "Zum Vorbereiten eines Branches das Webview-Formular statt der Quick Picks verwenden."
 }

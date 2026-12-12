@@ -1,7 +1,7 @@
 {
   "extension.displayName": "Guided Development Workflow",
-  "extension.description": "Create a feature branch and save task-specific guidance using the repository questionnaire.",
-  "command.preview.category": "GDW",
-  "command.preview.title": "Prepare Feature Branch",
+  "extension.description": "Create a branch and save task-specific guidance using the repository questionnaire.",
+  "command.prepareBranch.category": "GDW",
+  "command.prepareBranch.title": "Prepare Branch",
   "configuration.useWebview.description": "Use the Webview form instead of Quick Picks to prepare a branch."
 }

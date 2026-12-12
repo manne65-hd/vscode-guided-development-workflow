@@ -87,7 +87,7 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   assert.ok(command);
 
   await command();
-  assert.deepEqual(warnings, ["Switch to main before creating a feature branch."]);
+  assert.deepEqual(warnings, ["Switch to main before creating a branch."]);
 
   baseProblem = undefined;
   await command();
