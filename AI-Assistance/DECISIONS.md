@@ -2,7 +2,9 @@
 
 Agreed principles: generic framework-independent extension; two separate repository-owned configuration inputs; application module catalog is authoritative for module metadata; questionnaire is development-only; dynamic answer-dependent guidance; initial scope feature preparation; avoid overengineering; no confidential third-party content in public project.
 
-Proposals: Guided Development Workflow (GDW), repository guided-development-workflow, version 0.1.0, TypeScript, English public docs/code, MIT license subject to clearance, BRANCH_GUIDE.md, JSON Schema, fast-forward-only Git update, VSIX distribution initially.
+GDW is licensed under the [MIT License](../LICENSE).
+
+Proposals: Guided Development Workflow (GDW), repository guided-development-workflow, version 0.1.0, TypeScript, English public docs/code, BRANCH_GUIDE.md, JSON Schema, fast-forward-only Git update, VSIX distribution initially.
 
 Open before implementation: remaining configuration schema details; one or multiple module selection; minimal question types; base branch policy and skip rules; exact wizard sequence; guide lifecycle and collision policy; multi-root behavior (initially reject ambiguity or explicitly select); supported VS Code/VSCodium versions; testing tooling; rights clearance and licensing of any reused code; availability of name/extension identifier.
 
@@ -23,5 +25,5 @@ Legal: do not assume AI output is free of third-party rights. Review dependencie
 ## Repository documentation decisions
 - Agreed: AGENTS.md and AI-Assistance/ are shared and versioned.
 - Agreed: /.ai-local/ is ignored; personal instructions and handover notes are not tracked by GDW.
-- Proposed bootstrap: initialize a private GitHub repository with README, clone locally, create docs/project-bootstrap, prepare documentation, commit, push, review a pull request and merge after approval. Public visibility and MIT license remain subject to explicit approval and rights clearance.
+- Completed bootstrap: GDW began as a private GitHub repository and is now public under the MIT License.
 - Optional, not decided: independent local Git repository inside .ai-local/ and a separate private remote.

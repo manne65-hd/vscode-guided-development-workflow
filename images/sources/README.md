@@ -3,6 +3,9 @@
 This directory contains the original source files for most of the images
 used in the Guided Development Workflow (GDW) extension and its documentation.
 
+## GDW Demo Animation
+GDW-demo.gif is an animated GIF *(created with the help of [ScreenToGif](https://github.com/NickeManarin/ScreenToGif) )* that shows a short demo of this extension.
+
 ## Extension Icon
 
 Original source files for the extension icon used in VS Code
