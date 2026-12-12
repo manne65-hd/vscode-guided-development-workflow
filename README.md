@@ -1,40 +1,97 @@
 # Guided Development Workflow (GDW)
 
-GDW is a framework-independent VS Code extension that guides developers through preparing a branch, understanding the Git checks and turning questionnaire answers into a Markdown guide for developers and AI assistants.
+![Status](https://img.shields.io/badge/status-early%20beta-orange)
+![VS Code](https://img.shields.io/badge/VS%20Code-%E2%89%A51.100.0-007ACC)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-> **Early beta.** GDW was developed with assistance from OpenAI Codex. The core workflow has automated tests and has been tried manually in a disposable repository. A full human code review is pending. Use a disposable repository to try this version.
+![Windows](https://img.shields.io/badge/Windows-tested-brightgreen)
+![Linux](https://img.shields.io/badge/Linux-planned-lightgrey?logo=linux&logoColor=FCC624)
+![macOS](https://img.shields.io/badge/macOS-planned-lightgrey?logo=apple&logoColor=white)
 
-## What works today
+![Last Commit](https://img.shields.io/github/last-commit/manne65-hd/vscode-guided-development-workflow)
+![Issues](https://img.shields.io/github/issues/manne65-hd/vscode-guided-development-workflow)
 
-- Checks that the working tree is clean, that `main` is checked out and that it matches the current `main` on `origin`.
-- Asks general questions before asking questions specific to the selected module. Uses the answers to generate guidance and a checklist.
-- Suggests an editable branch name such as `feature/inventory/show-stock-levels`. After confirmation, GDW creates and switches to the branch and saves the guide to `.ai-local/BRANCH_GUIDE.md` by default.
 
-GDW reads its configuration from the opened repository root. Add the module catalog at `config/gdw/modules.jsonc` and the questionnaire at `config/gdw/branch-rules.jsonc`. To try GDW, copy [modules.jsonc](test/fixtures/modules.jsonc) and [branch-rules.jsonc](test/fixtures/branch-rules.jsonc) to those paths in your disposable repository, then commit and push them on `main`.
+![GDW demo: Prepare a branch and generate a branch guide](images/sources/GDW-demo.gif)
 
-Add `/.ai-local/` to the consuming repository's `.gitignore` to keep the active guide local. GDW also writes an archive copy under `.branch-history/open/` for version control. An explicit `guidePath` in `branch-rules.jsonc` takes precedence over the default. Existing guides stay at their original paths.
+GDW is a framework-independent VS Code extension that helps developers prepare a Git branch and turns their answers to project-specific questions into a Markdown guide for developers and AI assistants.
 
-The optional `branchPrefixes` array controls the task types and their display order. Each entry supplies a lowercase `prefix` ending in `/`, a `label`, and a `description`. The chosen prefix stays fixed when editing the proposed branch name. Existing rulesets without this array use `feature/`. Both configuration files accept comments and trailing commas.
+Choose a task type, a module and a task. For example, GDW can suggest `fix/inventory/stock-movements/correct-totals` and include an audit-history check in the guide based on your answers.
 
-If you are upgrading, move the previous `config/modules.json` and `.vscode/branch-rules.json` files to the new paths above. Both files can keep their existing contents during the move.
+## ⚠️ Early Beta
 
-The remote comparison supports local and HTTPS remotes. For private HTTPS repositories, Git can use an existing credential helper configured at the user or system level. If Git needs an interactive sign-in, GDW reports that the comparison could not be verified. Authenticate through your usual Git workflow and try again.
+![AI Assisted](https://img.shields.io/badge/AI%20assisted-OpenAI%20Codex-412991)
+![Cross Checked](https://img.shields.io/badge/cross--checked-Google%20Gemini-4285F4)
 
-## Try it locally
+- Use a disposable repository to try GDW!
+- A full human code review is pending.
+- GDW was developed with assistance from OpenAI Codex,
+  with additional cross-checks performed by Google Gemini.
 
-1. Open the GDW project folder in VS Code and run `npm ci`.
-2. Press `Ctrl+F5` to open the Extension Development Host.
-3. In the test window, open the root of a disposable local Git repository with a clean `main` that matches `main` on `origin`. A local bare repository can serve as `origin`.
-4. Open the Command Palette and run **GDW: Prepare Branch**.
+## 🚀 Roadmap
 
-GDW uses Quick Picks by default. Enable `gdw.useWebview` in your VS Code user settings to select the task type, module and optional submodule, describe the task, and answer the questionnaire in one form. The Webview also lets you review and edit the branch name and confirm branch creation and file changes before GDW proceeds.
+✅ Implemented and tested · ⏳ Suggested next steps · 📅 Backlog
 
-Run `npm test` to build the extension and run the automated tests. Public release and the proposed MIT license are subject to approval and rights clearance. Keep confidential third-party information outside this repository.
+- ✅ **Branch preparation**
+  - ✅ Check the working tree, current branch and remote `main`. Show Git commands and results in the GDW output channel.
+  - ✅ Offer a confirmed switch to local `main` when the working tree is clean.
+  - ✅ Review the branch name, base commit and guide path. Recheck Git state before creating the branch.
+- ✅ **Project configuration and interfaces**
+  - ✅ Read JSONC catalogs and rules, including configurable branch prefixes.
+  - ✅ Ask general questions, then module questions and finally submodule questions.
+  - ✅ Support Quick Picks and an optional Webview with English and German interface text.
+- ✅ **Branch guides**
+  - ✅ Generate guidance, AI instructions and an acceptance checklist from selected answers.
+  - ✅ Save the active guide and preserve a timestamped archive copy.
+- ⏳ **Suggested next steps for the beta**
+  - ⏳ Start eating my own dog food.
+    - 💡 Use GDW to guide the further development of GDW itself.
+  - ⏳ [Branch Guide Sync](AI-Assistance/BRANCH-GUIDE-SYNC.md) — keep the active guide aligned with the checked-out branch.
+  - ⏳ Build and test a fresh VSIX package.
+  - ⏳ Publish the first public beta via GitHub Releases.
+  - ⏳ Verify cancellation at every dialog in both interfaces.
+  - ⏳ Complete a human code review.
+- 📅 **Workflow improvements**
+  - 📅 **Related open guides** — find work on the same module before creating a branch.
+  - 📅 **Guided base update** — offer a confirmed fast-forward when local `main` is behind.
+  - 📅 **Full guide preview** — review the Markdown before creating the branch or writing files.
+  - 📅 **Git learning mode** — explain commands and let the developer run them manually.
+  - 📅 **Full branch name input** — accept a complete branch name in the task field when prefixes are unconfigured.
+- 🧩 **Create Related Projects**
+  - 📅 **GDW Demo Project**
+    - 💡 A sample repository containing a monolithic Laravel application,
+      serving both as a testing environment and a demonstration
+      of GDW in a realistic development workflow.
+  - 📅 **GDW Configuration Editor**
+    - 💡 A dedicated editor for creating and maintaining `modules.jsonc`
+      and `branch-rules.jsonc` files.
+- 🧪 **Cross-Platform Testing**
+  - ✅ Windows
+    - ✅ Automated build and test workflow using GitHub Actions.
+  - 📅 Linux
+    - 📅 Set up automated builds and tests using GitHub Actions.
+    - 📅 Verify platform-specific Git and file system behavior.
+  - 📅 macOS
+    - 📅 Set up automated builds and tests using GitHub Actions.
+    - 📅 Verify platform-specific Git and file system behavior.
 
-## Repository rulesets
+<details>
+<summary><b>Backlog details and open decisions</b></summary>
 
-GitHub rulesets are enabled for `main`. Changes go through a pull request, and the Windows build and test check must pass before merging.
+- **Branch Guide Sync** concerns switching between existing branches. Today the local guide can still describe the previous branch. The proposal explores a pointer to the archived guide and a Git hook.
+- **Related open guides** concerns starting a new branch. Match the exact module and submodule across prefixes. Let the developer open a match or continue. Moving guides out of `open` is currently manual. Decide whether to inspect local files, fetched references or remote branches to include work that teammates have pushed but have yet to merge.
+- **Guided base update** would change Git state before branch creation. Ask separately for permission, then reload configuration from the updated base. Decide how to handle diverged histories and whether a developer may explicitly skip the update.
+- **Full guide preview** would extend the existing branch review in both interfaces. Today GDW opens the full guide after saving.
+- **Git learning mode** needs a decision on where to enable it and whether read-only checks still run automatically. See [design decisions](AI-Assistance/DECISIONS.md).
+- **Full branch name input** would apply only when `branchPrefixes` is absent.
+  - Without a slash, keep generating a `feature/` branch from the module path and a kebab-case task description.
+  - With a slash, accept the entire name, for example `fix/receiving/delivery-note-validation`. Validate it with Git, check availability and show it for confirmation. Decide how to collect a readable guide title.
+  - With configured prefixes, keep the guided selection and fixed prefix.
 
-## AI assistance
+</details>
 
-[AGENTS.md](AGENTS.md) and [AI-Assistance/](AI-Assistance/) contain shared project documentation. Optional personal instructions belong in the ignored `.ai-local/` directory.
+## 📖 Documentation
+
+See the [GDW documentation](DOCUMENTATION.md) to try GDW locally, configure your
+project, understand the Git checks and learn how branch guides are generated.
