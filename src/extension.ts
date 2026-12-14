@@ -179,7 +179,7 @@ async function collectQuickPickTask(
   }
 
   const answers = new Map<string, string>();
-  for (const question of questionsForModule(questions, guideModule.id, guideModule.parentId)) {
+  for (const question of questionsForModule(questions, guideModule.id, guideModule.parentId, prefix)) {
     const answer = await ui.selectAnswer(question);
     if (!answer) {
       return;
@@ -254,6 +254,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersi
   const content = generateGuide({
     title,
     module: guideModule,
+    prefix: task.prefix,
     git: { baseBranch: "main", baseCommit, updateOutcome: "Already up to date", branchName },
   }, configuration.questions, answers);
 

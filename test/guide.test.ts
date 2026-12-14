@@ -180,3 +180,41 @@ test("JSONC fixtures produce a guide with general, inventory and movement questi
   assert.match(guide, /inventory\/movements/);
   assert.match(guide, /Verify the totals after a stock adjustment\.[\s\S]*Verify corrections on a synthetic stock movement\./);
 });
+
+test("prefix questions match exact refs and feed the guide before module questions", () => {
+  const rules = rulesFixture();
+  const question = {
+    id: "regression", prompt: "Is a regression test needed?", prefixes: ["fix/", "hotfix/"],
+    options: [{ id: "yes", label: "Yes", checklist: ["Add regression coverage."] }],
+  };
+  const parseWith = (value: unknown) =>
+    parseQuestionnaire({ ...rules, branchPrefixQuestions: [value] }, modules);
+  const questions = parseWith(question);
+
+  for (const prefix of ["fix/", "hotfix/"]) {
+    assert.deepEqual(
+      questionsForModule(questions, "receiving", undefined, prefix).map(({ id }) => id),
+      ["apiImpact", "schemaChange", "existingData", "regression", "referenceRequirement"],
+    );
+  }
+  assert.equal(questionsForModule(questions, "receiving", undefined, "docs/")
+    .some(({ id }) => id === "regression"), false);
+  const guide = generateGuide({ ...contextFor("receiving"), prefix: "fix/" },
+    questions, new Map(answers).set("regression", "yes"));
+  assert.match(guide, /Is a regression test needed\? — Yes/);
+  assert.ok(guide.indexOf("Add regression coverage.") < guide.indexOf("Verify that a receipt can be saved"));
+  assert.throws(() => parseWith({ ...question, prefixes: [] }), /at least one prefix/);
+  assert.throws(() => parseWith({ ...question, prefixes: ["fix"] }), /unknown branch prefix "fix"/);
+  assert.throws(() => parseWith({ ...question, modules: ["receiving"] }), /omit modules/);
+  assert.throws(() => parseWith({ ...question, id: "referenceRequirement" }), /duplicate ID/);
+});
+
+test("prefix questions can use the implicit feature prefix without module questions", () => {
+  const question = { id: "scope", prompt: "Extend scope?", options: [{ id: "yes", label: "Yes" }] };
+  const rules = { moduleQuestions: [], branchPrefixQuestions: [{ ...question, prefixes: ["feature/"] }] };
+  assert.deepEqual(questionsForModule(parseQuestionnaire(rules, modules), "receiving", undefined, "feature/")
+    .map(({ id }) => id), ["scope"]);
+  assert.throws(() => parseQuestionnaire({
+    ...rules, branchPrefixQuestions: [{ ...question, prefixes: ["docs/"] }],
+  }, modules), /unknown branch prefix "docs\/"/);
+});

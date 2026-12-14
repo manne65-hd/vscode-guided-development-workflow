@@ -201,15 +201,21 @@ selectOptions(moduleSelect, data.modules, labels.choose);
 prefix.addEventListener("change", () => {
   document.querySelector("#prefix-description").textContent =
     data.prefixes.find((item) => item.prefix === prefix.value)?.description ?? "";
+  renderQuestions();
 });
 
 function renderQuestions() {
   const module = data.modules.find(({ id }) => id === moduleSelect.value);
   const submodule = module?.submodules.find(({ id }) => id === child.value);
   document.querySelector("#submodule-description").textContent = submodule?.description ?? "";
-  const questions = submodule?.questions ?? module?.questions ?? [];
+  const previous = new Map(Array.from(fields.children, (group) => [
+    group.dataset.questionId, group.querySelector("input:checked")?.value,
+  ]));
+  const selection = submodule ?? module;
+  const questions = selection?.questionsByPrefix?.[prefix.value] ?? selection?.questions ?? [];
   fields.replaceChildren(...questions.map((question, index) => {
     const group = document.createElement("fieldset");
+    group.dataset.questionId = question.id;
     const prompt = document.createElement("legend");
     prompt.textContent = question.prompt;
     group.append(prompt);
@@ -220,6 +226,7 @@ function renderQuestions() {
       input.name = "answer-" + index;
       input.value = option.id;
       input.required = true;
+      input.checked = previous.get(question.id) === option.id;
       row.append(input, document.createTextNode(option.label));
       group.append(row);
     }
@@ -253,7 +260,9 @@ form.addEventListener("submit", (event) => {
     moduleId: moduleSelect.value,
     submoduleId: child.disabled ? "" : child.value,
     title: form.elements.title.value,
-    answers: Array.from(fields.children, (_, index) => values.get("answer-" + index)),
+    answers: Array.from(fields.children, (group, index) => ({
+      questionId: group.dataset.questionId, optionId: values.get("answer-" + index),
+    })),
   });
 });
 document.querySelector("#cancel").addEventListener("click", () => vscode.postMessage({ type: "cancel" }));

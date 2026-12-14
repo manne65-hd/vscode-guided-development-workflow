@@ -17,19 +17,29 @@ export function selectedModule(module: Module, submodule?: Submodule) {
 }
 
 export function buildWebviewForm({ branchPrefixes, modules, questions }: Omit<Configuration, "guidePath">) {
+  const prefixes = branchPrefixes ?? [{ prefix: defaultBranchPrefix }];
+  const hasPrefixQuestions = questions.some((question) => question.prefixes !== undefined);
   function questionsFor(module: Module, submodule?: Submodule) {
     const selection = selectedModule(module, submodule);
-    return questionsForModule(questions, selection.id, selection.parentId).map(({ id, prompt, options }) => ({
-      id, prompt, options: options.map(({ id, label }) => ({ id, label })),
-    }));
+    function forPrefix(prefix?: string) {
+      return questionsForModule(questions, selection.id, selection.parentId, prefix).map(({ id, prompt, options }) => ({
+        id, prompt, options: options.map(({ id, label }) => ({ id, label })),
+      }));
+    }
+    return {
+      questions: forPrefix(),
+      ...(hasPrefixQuestions ? { questionsByPrefix: Object.fromEntries(
+        prefixes.map(({ prefix }) => [prefix, forPrefix(prefix)]),
+      ) } : {}),
+    };
   }
 
   return {
-    prefixes: branchPrefixes ?? [{ prefix: defaultBranchPrefix }],
+    prefixes,
     modules: [...modules.values()].map(({ submodules, ...module }) => ({
       ...module,
-      questions: submodules?.length ? [] : questionsFor(module),
-      submodules: (submodules ?? []).map((child) => ({ ...child, questions: questionsFor(module, child) })),
+      ...(submodules?.length ? { questions: [], questionsByPrefix: undefined } : questionsFor(module)),
+      submodules: (submodules ?? []).map((child) => ({ ...child, ...questionsFor(module, child) })),
     })),
   };
 }
@@ -54,13 +64,19 @@ export function validateWebviewSubmission(form: WebviewForm, input: unknown) {
     return;
   }
 
-  const applicable = submodule?.questions ?? module.questions;
+  const selection = submodule ?? module;
+  const applicable = selection.questionsByPrefix?.[prefix] ?? selection.questions;
   const selectedAnswers = new Map<string, string>();
   if (answers.length !== applicable.length) {
     return;
   }
   for (const [index, question] of applicable.entries()) {
-    const option = question.options.find(({ id }) => id === answers[index]);
+    const answer: unknown = answers[index];
+    if (typeof answer !== "object" || answer === null ||
+        !("questionId" in answer) || answer.questionId !== question.id || !("optionId" in answer)) {
+      return;
+    }
+    const option = question.options.find(({ id }) => id === answer.optionId);
     if (!option) {
       return;
     }

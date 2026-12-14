@@ -3,6 +3,7 @@ import type { Question } from "./configuration.js";
 type GuideContext = {
   title: string;
   summary?: string;
+  prefix?: string;
   module: { id: string; name: string; parentId?: string };
   git?: {
     baseBranch: string;
@@ -16,16 +17,19 @@ export function questionsForModule(
   questions: readonly Question[],
   moduleId: string,
   parentId?: string,
+  prefix?: string,
 ): Question[] {
+  const selected = questions.filter((question) =>
+    question.prefixes ? prefix !== undefined && question.prefixes.includes(prefix) : true);
   if (parentId !== undefined) {
     return [
-      ...questions.filter((question) => question.modules === undefined),
-      ...questions.filter((question) => question.modules?.includes(parentId)),
-      ...questions.filter((question) =>
+      ...selected.filter((question) => question.modules === undefined),
+      ...selected.filter((question) => question.modules?.includes(parentId)),
+      ...selected.filter((question) =>
         question.modules?.includes(moduleId) && !question.modules.includes(parentId)),
     ];
   }
-  return questions.filter((question) => question.modules?.includes(moduleId) ?? true);
+  return selected.filter((question) => question.modules?.includes(moduleId) ?? true);
 }
 
 function singleLine(value: string): string {
@@ -37,7 +41,7 @@ export function generateGuide(
   questions: readonly Question[],
   answers: ReadonlyMap<string, string>,
 ): string {
-  const selected = questionsForModule(questions, context.module.id, context.module.parentId).map((question) => {
+  const selected = questionsForModule(questions, context.module.id, context.module.parentId, context.prefix).map((question) => {
     const answer = answers.get(question.id);
     const option = question.options.find((option) => option.id === answer);
     if (!option) {

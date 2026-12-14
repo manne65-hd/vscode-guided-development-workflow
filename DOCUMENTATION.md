@@ -61,6 +61,7 @@ flowchart TD
     D --> G["branchPrefixes"]
     D --> H["generalQuestions"]
     D --> I["moduleQuestions"]
+    D --> PQ["branchPrefixQuestions"]
 
     G --> J["Select a branch type"]
     J --> K["Select a module"]
@@ -73,6 +74,7 @@ flowchart TD
     M --> N
 
     H --> N
+    PQ --> N
     I --> N
 
     N --> O["Answer the questions"]
@@ -84,9 +86,31 @@ flowchart TD
     style P fill:#ede9fe,stroke:#7c3aed,color:#111
 ```
 
-The branch prefix determines the first part of the branch name. Choosing `fix/` or `feature/` for the same module produces the same set of questions.
+The branch prefix determines the first part of the branch name. An optional `branchPrefixQuestions` array adds questions for selected task types.
 
 Both configuration files accept comments and trailing commas. The optional `branchPrefixes` array sets the available task types in display order. Each entry supplies a lowercase `prefix` ending in `/`, a `label` and a `description`. Without this array, GDW uses `feature/`.
+
+### Ask questions for selected branch prefixes
+
+Add optional `branchPrefixQuestions` at the top level of `branch-rules.jsonc`. Each question has a nonempty `prefixes` array. Use the exact configured prefix, including its trailing slash. If `branchPrefixes` is omitted, the implicit `feature/` prefix is available. You can omit `branchPrefixQuestions` or leave the array empty.
+
+For a ruleset with a `docs/` prefix, add this property alongside `generalQuestions` and `moduleQuestions`:
+
+```jsonc
+"branchPrefixQuestions": [
+  {
+    "id": "documentationExamples",
+    "prefixes": ["docs/"],
+    "prompt": "Does this change affect any examples?",
+    "options": [
+      { "id": "yes", "label": "Yes", "checklist": ["Run the updated examples."] },
+      { "id": "no", "label": "No" }
+    ]
+  }
+]
+```
+
+A question can list several prefixes. GDW asks general questions first, then questions for the selected prefix, then module and submodule questions. It preserves the configured order within each group.
 
 ### Require a GDW version
 
@@ -279,9 +303,10 @@ flowchart TD
     B -->|Yes| C["Select a submodule (required)"]
     B -->|No| D["1. General questions, if configured"]
     C --> D
-    D --> E["2. Top-level module questions"]
+    D --> P["2. Questions for the selected prefix, if configured"]
+    P --> E["3. Top-level module questions"]
     E --> F{"Submodule selected?"}
-    F -->|Yes| G["3. Questions for the selected submodule"]
+    F -->|Yes| G["4. Questions for the selected submodule"]
     F -->|No| H["Build the Markdown guide from the answers"]
     G --> H
 ```
