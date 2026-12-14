@@ -1,6 +1,7 @@
 import { readFile, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { parse, type ParseError } from "jsonc-parser";
+import { lt, minVersion, satisfies, validRange } from "semver";
 import { defaultGuidePath, guidePathParts } from "./guide-path.js";
 
 type Module = {
@@ -206,10 +207,21 @@ const branchRulesPath = "config/gdw/branch-rules.jsonc";
 export class ProjectConfigurationError extends Error {
   constructor(
     readonly file: string,
-    readonly problem: "missing" | "unreadable" | "invalid-json" | "invalid",
+    readonly problem: "missing" | "unreadable" | "invalid-json" | "invalid" | "invalid-version-range",
     message?: string,
   ) {
     super(message);
+  }
+}
+
+export class GdwVersionMismatchError extends Error {
+  constructor(
+    readonly file: string,
+    readonly installed: string,
+    readonly required: string,
+    readonly tooOld: boolean,
+  ) {
+    super(`GDW ${installed} does not satisfy ${required} in ${file}.`);
   }
 }
 
@@ -251,11 +263,24 @@ function validateProjectFile<T>(file: string, validate: () => T): T {
   }
 }
 
-export async function loadProjectConfiguration(root: string) {
+export async function loadProjectConfiguration(root: string, installedVersion: string) {
   const repositoryRoot = await realpath(root);
+  const rules = await readProjectJsonc(repositoryRoot, branchRulesPath);
+  const { requiredGdwVersion } = validateProjectFile(branchRulesPath, () => object(rules, "Questionnaire"));
+  if (requiredGdwVersion !== undefined) {
+    if (typeof requiredGdwVersion !== "string" || !requiredGdwVersion.trim() || validRange(requiredGdwVersion) === null) {
+      throw new ProjectConfigurationError(branchRulesPath, "invalid-version-range",
+        "requiredGdwVersion must be a nonempty SemVer range.");
+    }
+    if (!satisfies(installedVersion, requiredGdwVersion)) {
+      const minimum = minVersion(requiredGdwVersion);
+      throw new GdwVersionMismatchError(branchRulesPath, installedVersion, requiredGdwVersion,
+        minimum !== null && lt(installedVersion, minimum));
+    }
+  }
+
   const catalog = await readProjectJsonc(repositoryRoot, moduleCatalogPath);
   const modules = validateProjectFile(moduleCatalogPath, () => parseModuleCatalog(catalog));
-  const rules = await readProjectJsonc(repositoryRoot, branchRulesPath);
   return validateProjectFile(branchRulesPath, () => ({
     modules,
     questions: parseQuestionnaire(rules, modules),
