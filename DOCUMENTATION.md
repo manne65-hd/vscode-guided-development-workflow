@@ -451,6 +451,26 @@ The answer **Both modes** adds a check for consistency across the two interfaces
 - [ ] Run the same task in both interfaces and compare answers, branch names and guide content.
 - [ ] Switch modules after answering questions and confirm that obsolete answers disappear.
 
+### Ruleset metadata
+
+Add the optional `rulesetMetadata` object at the root of `config/gdw/branch-rules.jsonc`. When all four fields are non-empty strings, GDW adds an italicized footer below a horizontal rule in the active guide and its archive copy.
+
+```jsonc
+{
+  "rulesetMetadata": {
+    "name": "Example Rules",
+    "version": "1.2",
+    "date": "2026-12-14",
+    "author": "Manne"
+  },
+  "moduleQuestions": []
+}
+```
+
+*Created using Example Rules (1.2), dated 2026-12-14, authored by Manne.*
+
+Missing or incomplete metadata is silently skipped. The version and date are display text. Use `requiredGdwVersion` to specify which GDW versions can run the questionnaire.
+
 ### Where the guides go
 
 GDW flags an existing guide before replacement. After confirmation it rechecks the Git state, creates and switches to the branch, then writes the guide. It records the task, selected module path, Git context, answers and applicable instructions.

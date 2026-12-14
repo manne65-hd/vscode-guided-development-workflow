@@ -1,8 +1,9 @@
-import type { Question } from "./configuration.js";
+import type { Question, RulesetMetadata } from "./configuration.js";
 
 type GuideContext = {
   title: string;
   summary?: string;
+  rulesetMetadata?: RulesetMetadata;
   prefix?: string;
   includeGeneralQuestions?: boolean;
   module?: { id: string; name: string; parentId?: string };
@@ -38,6 +39,10 @@ export function questionsForModule(
 
 function singleLine(value: string): string {
   return value.trim().replace(/\r\n|\r|\n/g, " ");
+}
+
+function inlineText(value: string): string {
+  return singleLine(value).replace(/[\\`*_\[\]<>~&]/g, "\\$&");
 }
 
 export function generateGuide(
@@ -93,6 +98,11 @@ export function generateGuide(
     if (items.length > 0) {
       lines.push("", `## ${title}`, "", ...items.map((item) => prefix + singleLine(item)));
     }
+  }
+  if (context.rulesetMetadata) {
+    const { name, version, date, author } = context.rulesetMetadata;
+    lines.push("", "---", "",
+      `*Created using ${inlineText(name)} (${inlineText(version)}), dated ${inlineText(date)}, authored by ${inlineText(author)}.*`);
   }
   return lines.join("\n") + "\n";
 }

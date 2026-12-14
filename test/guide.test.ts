@@ -48,6 +48,13 @@ function contextFor(moduleId: string) {
   };
 }
 
+test("complete ruleset metadata adds a separated italic footer with literal values", () => {
+  const rulesetMetadata = { name: "Example *Rules*", version: "1.2", date: "2026-12-14", author: "Manne\nHoffmann" };
+  const guide = generateGuide({ title: "Test", rulesetMetadata }, [], new Map());
+  assert.equal(guide, "# Test\n\n---\n\n*Created using Example \\*Rules\\* (1.2), dated 2026-12-14, authored by Manne Hoffmann.*\n");
+  assert.equal(generateGuide({ title: "Test" }, [], new Map()), "# Test\n");
+});
+
 test("receiving guide includes a schema migration and no backfill", () => {
   assert.deepEqual(
     questionsForModule(questions, "receiving").map(({ id }) => id),

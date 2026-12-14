@@ -76,8 +76,7 @@ Choose a task type, a module and a task. For example, GDW can suggest `fix/inven
     - `version`
     - `date`
     - `author`
-      - 💡 If `rulesetMetadata` is present, all four properties must be specified with non-empty string values.
-      - 💡 Append an italicized footer to `BRANCH-GUIDE.md` if ruleset metadata is provided.
+      - 💡 Append an italicized footer below a horizontal rule in `BRANCH_GUIDE.md` when all four fields contain non-empty strings.
       - 💡 Footer format: *Created using `<name>` (`<version>`), dated `<date>`, authored by `<author>`.*
   - ⏳ Make the Webview the default user interface instead of the VS Code Quick Pick interface.
       - 💡 The `gdw.useWebview` setting will default to `true`. Users must explicitly set it to `false` to switch back to the Quick Pick interface.
