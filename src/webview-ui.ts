@@ -91,6 +91,7 @@ function renderForm(form: WebviewForm, review: Review): string {
     submodule: t("Submodule"),
     title: t("Task description"),
     choose: t("Choose an option"),
+    skipModule: t("Continue without specifying a module"),
     invalid: t("Check the task description and answer every applicable question."),
     continue: t("Continue"),
     cancel: t("Cancel"),
@@ -198,11 +199,20 @@ selectOptions(prefix, data.prefixes.map((item) => ({
   id: item.prefix, name: item.label ? item.label + " (" + item.prefix + ")" : item.prefix,
 })), labels.choose);
 selectOptions(moduleSelect, data.modules, labels.choose);
-prefix.addEventListener("change", () => {
-  document.querySelector("#prefix-description").textContent =
-    data.prefixes.find((item) => item.prefix === prefix.value)?.description ?? "";
+const skipModule = new Option(labels.skipModule, data.skipModuleValue);
+function updatePrefix() {
+  const settings = data.prefixes.find((item) => item.prefix === prefix.value);
+  document.querySelector("#prefix-description").textContent = settings?.description ?? "";
+  if (settings?.mustPickModule === false) {
+    if (!skipModule.parentElement) moduleSelect.add(skipModule, 1);
+  } else if (skipModule.parentElement) {
+    const wasSkipped = moduleSelect.value === data.skipModuleValue;
+    skipModule.remove();
+    if (wasSkipped) moduleSelect.value = "";
+  }
   renderQuestions();
-});
+}
+prefix.addEventListener("change", updatePrefix);
 
 function renderQuestions() {
   const module = data.modules.find(({ id }) => id === moduleSelect.value);
@@ -211,7 +221,8 @@ function renderQuestions() {
   const previous = new Map(Array.from(fields.children, (group) => [
     group.dataset.questionId, group.querySelector("input:checked")?.value,
   ]));
-  const selection = submodule ?? module;
+  const selection = moduleSelect.value === data.skipModuleValue
+    ? data.withoutModule : submodule ?? module;
   const questions = selection?.questionsByPrefix?.[prefix.value] ?? selection?.questions ?? [];
   fields.replaceChildren(...questions.map((question, index) => {
     const group = document.createElement("fieldset");
@@ -244,6 +255,7 @@ moduleSelect.addEventListener("change", () => {
   renderQuestions();
 });
 child.addEventListener("change", renderQuestions);
+updatePrefix();
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -257,7 +269,7 @@ form.addEventListener("submit", (event) => {
   vscode.postMessage({
     type: "submit",
     prefix: prefix.value,
-    moduleId: moduleSelect.value,
+    moduleId: moduleSelect.value === data.skipModuleValue ? null : moduleSelect.value,
     submoduleId: child.disabled ? "" : child.value,
     title: form.elements.title.value,
     answers: Array.from(fields.children, (group, index) => ({

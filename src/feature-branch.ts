@@ -7,18 +7,22 @@ export type BaseProblem = "wrong-root" | "not-main" | "operation-in-progress" | 
 
 export type FeatureBase = { commit: string } | { problem: BaseProblem; branch?: string };
 
-export function suggestBranchSuffix(moduleId: string, title: string, submoduleId?: string): string {
+export function suggestBranchSuffix(moduleId: string | undefined, title: string, submoduleId?: string): string {
   function slug(text: string): string {
     return text.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe")
       .replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFKD")
       .replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   }
 
+  const task = slug(title) || "task";
+  if (moduleId === undefined) {
+    return task;
+  }
   const moduleSlug = slug(moduleId) || "module";
   const modulePath = submoduleId === undefined
     ? moduleSlug
     : `${moduleSlug}/${slug(submoduleId) || "submodule"}`;
-  return `${modulePath}/${slug(title) || "task"}`;
+  return `${modulePath}/${task}`;
 }
 
 async function currentMainCommit(root: string): Promise<string | undefined> {

@@ -91,7 +91,23 @@ export function parseModuleCatalog(input: unknown): Map<string, Module> {
 
 export const defaultBranchPrefix = "feature/";
 
-type BranchPrefix = { prefix: string; label: string; description: string };
+export const defaultPrefixSettings = { mustPickModule: true, includeGeneralQuestions: true };
+
+export type BranchPrefix = typeof defaultPrefixSettings & {
+  prefix: string;
+  label: string;
+  description: string;
+};
+
+function optionalBoolean(value: unknown, path: string, fallback: boolean): boolean {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (typeof value !== "boolean") {
+    throw new Error(`${path} must be a boolean.`);
+  }
+  return value;
+}
 
 export function parseBranchPrefixes(input: unknown): BranchPrefix[] | undefined {
   const { branchPrefixes } = object(input, "Questionnaire");
@@ -112,7 +128,11 @@ export function parseBranchPrefixes(input: unknown): BranchPrefix[] | undefined 
     }
     uniqueId(prefix, prefixes, "Questionnaire.branchPrefixes");
     return { prefix, label: string(item.label, `${path}.label`),
-      description: string(item.description, `${path}.description`) };
+      description: string(item.description, `${path}.description`),
+      mustPickModule: optionalBoolean(item.mustPickModule, `${path}.mustPickModule`, defaultPrefixSettings.mustPickModule),
+      includeGeneralQuestions: optionalBoolean(item.includeGeneralQuestions,
+        `${path}.includeGeneralQuestions`, defaultPrefixSettings.includeGeneralQuestions),
+    };
   });
 }
 

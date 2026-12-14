@@ -218,3 +218,16 @@ test("prefix questions can use the implicit feature prefix without module questi
     ...rules, branchPrefixQuestions: [{ ...question, prefixes: ["docs/"] }],
   }, modules), /unknown branch prefix "docs\/"/);
 });
+
+test("guides can contain only prefix answers and omit the module line", () => {
+  const config = rulesFixture();
+  const question = { id: "docCheck", prompt: "Check examples?", prefixes: ["docs/"],
+    options: [{ id: "yes", label: "Yes", checklist: ["Run the examples."] }] };
+  const questions = parseQuestionnaire({ ...config, branchPrefixQuestions: [question] }, modules);
+  const title = "Update examples";
+  const guide = generateGuide({ ...contextFor("receiving"), module: undefined,
+    title, prefix: "docs/", includeGeneralQuestions: false }, questions, new Map([["docCheck", "yes"]]));
+  assert.match(guide, /Check examples\? — Yes/);
+  assert.match(guide, /Run the examples/);
+  assert.doesNotMatch(guide, /Module:|How does this task affect the API/);
+});

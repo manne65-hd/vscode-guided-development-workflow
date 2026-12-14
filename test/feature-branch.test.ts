@@ -16,6 +16,7 @@ test("branch suggestions keep text readable in kebab-case and provide a fallback
   assert.equal(suggestBranchSuffix("Inventory", "Bestände   anzeigen"), "inventory/bestaende-anzeigen");
   assert.equal(suggestBranchSuffix("Stock_Updates", "Éditer déjà"), "stock-updates/editer-deja");
   assert.equal(suggestBranchSuffix("inventory", "!?"), "inventory/task");
+  assert.equal(suggestBranchSuffix(undefined, "Update examples"), "update-examples");
 });
 
 test("feature branch preflight requires current, clean main with no Git operation in progress", async (t) => {

@@ -1,4 +1,4 @@
-import { defaultBranchPrefix, type loadProjectConfiguration } from "./configuration.js";
+import { defaultBranchPrefix, defaultPrefixSettings, type loadProjectConfiguration } from "./configuration.js";
 import { questionsForModule } from "./index.js";
 
 type Configuration = Awaited<ReturnType<typeof loadProjectConfiguration>>;
@@ -17,25 +17,34 @@ export function selectedModule(module: Module, submodule?: Submodule) {
 }
 
 export function buildWebviewForm({ branchPrefixes, modules, questions }: Omit<Configuration, "guidePath">) {
-  const prefixes = branchPrefixes ?? [{ prefix: defaultBranchPrefix }];
-  const hasPrefixQuestions = questions.some((question) => question.prefixes !== undefined);
-  function questionsFor(module: Module, submodule?: Submodule) {
-    const selection = selectedModule(module, submodule);
-    function forPrefix(prefix?: string) {
-      return questionsForModule(questions, selection.id, selection.parentId, prefix).map(({ id, prompt, options }) => ({
-        id, prompt, options: options.map(({ id, label }) => ({ id, label })),
-      }));
+  const prefixes = branchPrefixes ?? [{ prefix: defaultBranchPrefix, ...defaultPrefixSettings }];
+  const needsPrefixSelection = prefixes.some((option) => !option.includeGeneralQuestions) ||
+    questions.some((question) => question.prefixes !== undefined);
+  let skipModuleValue = "skip-module";
+  while (modules.has(skipModuleValue)) {
+    skipModuleValue += "-";
+  }
+
+  function questionsFor(module?: Module, submodule?: Submodule) {
+    const selection = module ? selectedModule(module, submodule) : undefined;
+    function forPrefix(prefix?: string, includeGeneralQuestions = true) {
+      return questionsForModule(questions, selection?.id, selection?.parentId, prefix, includeGeneralQuestions)
+        .map(({ id, prompt, options }) => ({
+          id, prompt, options: options.map(({ id, label }) => ({ id, label })),
+        }));
     }
     return {
       questions: forPrefix(),
-      ...(hasPrefixQuestions ? { questionsByPrefix: Object.fromEntries(
-        prefixes.map(({ prefix }) => [prefix, forPrefix(prefix)]),
+      ...(needsPrefixSelection ? { questionsByPrefix: Object.fromEntries(
+        prefixes.map(({ prefix, includeGeneralQuestions }) => [prefix, forPrefix(prefix, includeGeneralQuestions)]),
       ) } : {}),
     };
   }
 
   return {
     prefixes,
+    skipModuleValue,
+    withoutModule: questionsFor(),
     modules: [...modules.values()].map(({ submodules, ...module }) => ({
       ...module,
       ...(submodules?.length ? { questions: [], questionsByPrefix: undefined } : questionsFor(module)),
@@ -51,20 +60,23 @@ export function validateWebviewSubmission(form: WebviewForm, input: unknown) {
     return;
   }
   const { prefix, moduleId, submoduleId, title, answers } = input as Record<string, unknown>;
-  if (typeof prefix !== "string" || !form.prefixes.some((option) => option.prefix === prefix) ||
-      typeof title !== "string" || !title.trim() || !Array.isArray(answers)) {
+  if (typeof prefix !== "string" || typeof title !== "string" || !title.trim() || !Array.isArray(answers)) {
+    return;
+  }
+  const settings = form.prefixes.find((option) => option.prefix === prefix);
+  if (!settings) {
     return;
   }
   const module = form.modules.find(({ id }) => id === moduleId);
-  if (!module) {
+  if (!module && (moduleId !== null || settings.mustPickModule)) {
     return;
   }
-  const submodule = module.submodules.find(({ id }) => id === submoduleId);
-  if (module.submodules.length ? !submodule : submoduleId !== "") {
+  const submodule = module?.submodules.find(({ id }) => id === submoduleId);
+  if (module?.submodules.length ? !submodule : submoduleId !== "") {
     return;
   }
 
-  const selection = submodule ?? module;
+  const selection = submodule ?? module ?? form.withoutModule;
   const applicable = selection.questionsByPrefix?.[prefix] ?? selection.questions;
   const selectedAnswers = new Map<string, string>();
   if (answers.length !== applicable.length) {
@@ -85,9 +97,10 @@ export function validateWebviewSubmission(form: WebviewForm, input: unknown) {
 
   return {
     prefix,
-    moduleId: module.id,
+    includeGeneralQuestions: settings.includeGeneralQuestions,
+    moduleId: module?.id,
     submoduleId: submodule?.id,
-    guideModule: selectedModule(module, submodule),
+    guideModule: module ? selectedModule(module, submodule) : undefined,
     title: title.trim(),
     answers: selectedAnswers,
   };

@@ -64,7 +64,7 @@ test("the Webview validates module, prefix and answers before preparing a branch
       ["none", "no", "no", "optional"],
     ),
   });
-  assert.equal(result?.guideModule.id, "receiving");
+  assert.equal(result?.guideModule?.id, "receiving");
   assert.equal(result?.answers.get("referenceRequirement"), "optional");
 });
 
@@ -143,7 +143,7 @@ test("the Webview rejects invalid messages and closing it cancels the form", { t
   await receive({ type: "submit", ...input });
   await receive({ type: "confirm", suffix: "inventory/movements/corrected-name" });
   const result = await valid;
-  assert.equal(result?.guideModule.id, "inventory/movements");
+  assert.equal(result?.guideModule?.id, "inventory/movements");
   assert.equal(result?.branchName, "hotfix/inventory/movements/corrected-name");
   assert.deepEqual(checked, ["hotfix/taken", "hotfix/inventory/movements/corrected-name"]);
 });
@@ -165,4 +165,45 @@ test("changing the prefix rejects stale answers even when the new question uses 
     ["apiImpact", "schemaChange", "existingData", "docsOnly", "stockTotals", "movementCorrection"]);
   assert.equal(validateWebviewSubmission(formWithPrefixes, { ...docs, prefix: "fix/" }), undefined);
   assert.equal(validateWebviewSubmission(formWithPrefixes, { ...docs, prefix: "hotfix/" }), undefined);
+});
+
+test("per-prefix rules distinguish skipping from incomplete module selection", () => {
+  const branchPrefixes = parseBranchPrefixes({
+    branchPrefixes: [
+      { prefix: "docs/", label: "Docs", description: "Update docs.", mustPickModule: false, includeGeneralQuestions: false },
+      { prefix: "scaffold/", label: "Scaffold", description: "Set up tooling.", mustPickModule: false },
+      { prefix: "fix/", label: "Fix", description: "Fix an issue.", includeGeneralQuestions: false },
+    ],
+  });
+  const prefixQuestion = {
+    id: "docCheck", prompt: "Check examples?", prefixes: ["docs/"],
+    options: [{ id: "yes", label: "Yes" }],
+  };
+  const form = buildWebviewForm({
+    modules, questions: [...questions.slice(0, 3), prefixQuestion, ...questions.slice(3)], branchPrefixes,
+  });
+  const skipped = { ...input, prefix: "docs/", moduleId: null, submoduleId: "",
+    answers: answersFor(["docCheck"], ["yes"]) };
+  const result = validateWebviewSubmission(form, skipped);
+  assert.ok(result);
+  assert.equal(result.moduleId, undefined);
+  assert.equal(result.guideModule, undefined);
+  assert.equal(result.includeGeneralQuestions, false);
+  assert.equal(result.answers.get("docCheck"), "yes");
+  assert.equal(validateWebviewSubmission(form, { ...skipped, moduleId: "" }), undefined);
+  assert.equal(validateWebviewSubmission(form, { ...skipped, prefix: "fix/" }), undefined);
+  assert.equal(validateWebviewSubmission(form, { ...skipped, submoduleId: "movements" }), undefined);
+  assert.equal(validateWebviewSubmission(form, {
+    ...skipped, moduleId: "inventory",
+  }), undefined);
+  assert.ok(validateWebviewSubmission(form, {
+    ...skipped, moduleId: "inventory", submoduleId: "movements",
+    answers: answersFor(["docCheck", "stockTotals", "movementCorrection"], ["yes", "yes", "yes"]),
+  }));
+  assert.ok(validateWebviewSubmission(form, { ...skipped, prefix: "scaffold/", answers: input.answers.slice(0, 3) }));
+  assert.ok(validateWebviewSubmission(form, {
+    ...input, prefix: "fix/", answers: input.answers.slice(3),
+  }));
+  const withoutQuestions = buildWebviewForm({ modules, questions: [], branchPrefixes });
+  assert.ok(validateWebviewSubmission(withoutQuestions, { ...skipped, answers: [] }));
 });

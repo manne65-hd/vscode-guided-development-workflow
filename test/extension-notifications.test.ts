@@ -18,6 +18,8 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   let enforceVersion = false;
   const errors: string[] = [];
   const offeredPrefixes: string[] = [];
+  let moduleOptions: string[] = [];
+  let selectSkip = false;
   const root = { scheme: "file", fsPath: "/sample" };
   const output = { appendLine() {}, append() {}, show() {} };
   const vscode = {
@@ -45,9 +47,13 @@ test("a visible warning does not prevent a new GDW run after correcting the base
         }
         return confirmSwitch ? action : undefined;
       },
-      async showQuickPick(items: { prefix?: string }[]) {
-        if (items[0]?.prefix) {
-          offeredPrefixes.push(...items.map((item) => item.prefix ?? ""));
+      async showQuickPick(items: { label?: string; module?: unknown; settings?: { prefix: string } }[], options?: { title?: string }) {
+        if (options?.title === "GDW: Choose a module") {
+          moduleOptions = items.map((item) => item.label ?? "");
+          return selectSkip ? items.find((item) => item.module === null) : undefined;
+        }
+        if (items[0]?.settings) {
+          offeredPrefixes.push(...items.map((item) => item.settings?.prefix ?? ""));
           return undefined;
         }
         reviews++;
@@ -89,7 +95,7 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   const loadExtension = compileFunction(readFileSync(extensionPath, "utf8"), ["exports", "require"]);
   const uiPath = requireExtensionDependency.resolve("./quick-pick-ui.js");
   const loadUi = compileFunction(readFileSync(uiPath, "utf8"), ["exports", "require"]);
-  const quickPickUi = {};
+  const quickPickUi = {} as typeof import("../src/quick-pick-ui.js");
   loadUi(quickPickUi, (id: string) => dependencies[id] ?? requireExtensionDependency(id));
   dependencies["./quick-pick-ui.js"] = quickPickUi;
   loadExtension(exports, (id: string) => dependencies[id] ?? requireExtensionDependency(id));
@@ -132,4 +138,12 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   assert.equal(errors.length, 2);
   assert.ok(errors.every((message) => message.includes("Update GDW to a compatible version")));
   assert.deepEqual(offeredPrefixes, ["fix/", "docs/"]);
+
+  const modules = new Map([["inventory", { id: "inventory", name: "Inventory", description: "Track stock." }]]);
+  assert.equal(await quickPickUi.selectModule(modules, true), undefined);
+  assert.deepEqual(moduleOptions, ["Inventory"]);
+  assert.equal(await quickPickUi.selectModule(modules, false), undefined);
+  assert.deepEqual(moduleOptions, ["Inventory", "Continue without specifying a module"]);
+  selectSkip = true;
+  assert.equal(await quickPickUi.selectModule(modules, false), null);
 });
