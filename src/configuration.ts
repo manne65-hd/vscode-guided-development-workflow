@@ -28,6 +28,27 @@ export type Question = {
   options: Option[];
 };
 
+export type RulesetMetadata = {
+  name: string;
+  version: string;
+  date: string;
+  author: string;
+};
+
+function parseRulesetMetadata(value: unknown): RulesetMetadata | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  const { name, version, date, author } = value as Record<string, unknown>;
+  if (typeof name !== "string" || !name.trim()
+    || typeof version !== "string" || !version.trim()
+    || typeof date !== "string" || !date.trim()
+    || typeof author !== "string" || !author.trim()) {
+    return undefined;
+  }
+  return { name, version, date, author };
+}
+
 function object(value: unknown, path: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error(`${path} must be an object.`);
@@ -313,7 +334,7 @@ function validateProjectFile<T>(file: string, validate: () => T): T {
 export async function loadProjectConfiguration(root: string, installedVersion: string) {
   const repositoryRoot = await realpath(root);
   const rules = await readProjectJsonc(repositoryRoot, branchRulesPath);
-  const { requiredGdwVersion, createBranchDirectory } = validateProjectFile(branchRulesPath, () => object(rules, "Questionnaire"));
+  const { requiredGdwVersion, createBranchDirectory, rulesetMetadata } = validateProjectFile(branchRulesPath, () => object(rules, "Questionnaire"));
   if (requiredGdwVersion !== undefined) {
     if (typeof requiredGdwVersion !== "string" || !requiredGdwVersion.trim() || validRange(requiredGdwVersion) === null) {
       throw new ProjectConfigurationError(branchRulesPath, "invalid-version-range",
@@ -334,6 +355,7 @@ export async function loadProjectConfiguration(root: string, installedVersion: s
       modules,
       questions: parseQuestionnaire(rules, modules, branchPrefixes),
       guidePath: parseGuidePath(rules),
+      rulesetMetadata: parseRulesetMetadata(rulesetMetadata),
       createBranchDirectory: optionalBoolean(createBranchDirectory, "Questionnaire.createBranchDirectory", false),
       branchPrefixes,
     };

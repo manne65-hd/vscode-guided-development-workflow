@@ -178,6 +178,9 @@ test("branch preparation uses the configured archive layout and stops on a direc
       }));
       await writeFile(join(root, "config", "gdw", "branch-rules.jsonc"), JSON.stringify({
         guidePath, moduleQuestions: [], createBranchDirectory,
+        rulesetMetadata: scenario === "directory"
+          ? { name: "Example Rules", version: "1.2", date: "2026-12-14", author: "Manne" }
+          : undefined,
       }));
       if (scenario.startsWith("collision")) {
         await mkdir(join(archiveParent, archiveStem), { recursive: true });
@@ -259,6 +262,11 @@ test("branch preparation uses the configured archive layout and stops on a direc
 
       assert.equal(currentBranch, "feature/inventory/final-name");
       assert.match(activeGuide, /^# Original suggestion/);
+      if (scenario === "directory") {
+        assert.ok(activeGuide.endsWith("\n\n---\n\n*Created using Example Rules (1.2), dated 2026-12-14, authored by Manne.*\n"));
+      } else {
+        assert.doesNotMatch(activeGuide, /Created using/);
+      }
       if (scenario === "flat archive write failure") {
         assert.equal(warnings.length, 1);
         assert.match(warnings[0], /branch guide was saved, but GDW could not save the archive copy/);

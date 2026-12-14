@@ -41,6 +41,21 @@ test("loads the selected repository's catalog, questionnaire and guide path", as
   })));
 });
 
+test("loads complete ruleset metadata and silently skips invalid or incomplete metadata", async (t) => {
+  const root = await createProject(t);
+  await writeFile(join(root, "config", "gdw", "modules.jsonc"), catalog);
+  const rulesPath = join(root, "config", "gdw", "branch-rules.jsonc");
+  const metadata = { name: "Example Rules", version: "Revision blue", date: "December 2026", author: "Manne" };
+  await writeFile(rulesPath, JSON.stringify({ ...rules, rulesetMetadata: metadata }));
+  assert.deepEqual((await loadProjectConfiguration(root, "0.1.5")).rulesetMetadata, metadata);
+
+  for (const rulesetMetadata of [undefined, null, [], "Example Rules", {}, { ...metadata, author: undefined },
+    { ...metadata, version: 12 }, { ...metadata, date: " \t" }]) {
+    await writeFile(rulesPath, JSON.stringify({ ...rules, rulesetMetadata }));
+    assert.equal((await loadProjectConfiguration(root, "0.1.5")).rulesetMetadata, undefined);
+  }
+});
+
 test("reports the exact missing file without falling back to bundled examples", async (t) => {
   const root = await createProject(t);
   await assert.rejects(loadProjectConfiguration(root, "0.1.5"), { file: "config/gdw/branch-rules.jsonc", problem: "missing" });

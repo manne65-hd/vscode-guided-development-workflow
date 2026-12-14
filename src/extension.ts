@@ -255,6 +255,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersi
 
   const content = generateGuide({
     title,
+    rulesetMetadata: configuration.rulesetMetadata,
     module: guideModule,
     prefix: task.prefix,
     includeGeneralQuestions: task.includeGeneralQuestions,
