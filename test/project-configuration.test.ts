@@ -17,7 +17,7 @@ const rules = {
   guidePath: "docs/FEATURE.md",
   branchPrefixes: [{ prefix: "fix/", label: "Fix", description: "Repair an issue." }],
   generalQuestions: [],
-  questions: [{
+  moduleQuestions: [{
     id: "batch",
     prompt: "Does this affect batch dispatch?",
     modules: ["dispatch"],
