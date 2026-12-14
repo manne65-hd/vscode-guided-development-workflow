@@ -45,9 +45,36 @@ Choose a task type, a module and a task. For example, GDW can suggest `fix/inven
   - ✅ Generate guidance, AI instructions and an acceptance checklist from selected answers.
   - ✅ Save the active guide and preserve a timestamped archive copy.
 - ⏳ **Suggested next steps for the beta**
+  - ⏳ Introduce and enforce the optional `requiredGdwVersion`
+    parameter in `branch-rules.jsonc`.
+    - 💡 Allow repositories to specify GDW version requirements
+      to ensure compatibility with their configuration options.
+    - 💡 Stop the workflow and inform the developer if the installed
+      GDW version does not meet the requirements.
+  - ⏳ Refactor the questionnaire structure in `branch-rules.jsonc`.
+    - 💡 Rename `questions` to `moduleQuestions` for consistency
+      with `generalQuestions` and `branchPrefixQuestions`.
+  - ⏳ Introduce optional branch-prefix-specific questions.
+    - 💡 Allow repositories to define questions that apply to specific
+      branch prefixes, independently of the selected module.
+  - ⏳ Extend the `branchPrefixes` configuration with two optional parameters.
+    - 💡 `mustPickModule` — Allow developers to skip module selection
+      when set to `false`. Display module-specific questions only
+      when a module is selected.
+    - 💡 `includeGeneralQuestions` — Skip general questions entirely
+      when set to `false`.
+    - 💡 Both parameters default to `true` to preserve existing behavior.
+  - ⏳ Introduce the optional repository-wide configuration parameter
+    `createBranchDirectory`.
+    - 💡 Create a dedicated directory for each branch guide using
+      the existing archive naming convention.
+    - 💡 Store `BRANCH_GUIDE.md` inside the directory, allowing developers
+      to add branch-specific documentation and instructions.
+    - 💡 Default to `false` to preserve the existing archive structure.
   - ⏳ Start eating my own dog food.
     - 💡 Use GDW to guide the further development of GDW itself.
-  - ⏳ [Branch Guide Sync](AI-Assistance/BRANCH-GUIDE-SYNC.md) — keep the active guide aligned with the checked-out branch.
+  - ⏳ [Branch Guide Sync](AI-Assistance/BRANCH-GUIDE-SYNC.md) —
+    keep the active guide aligned with the checked-out branch.
   - ⏳ Build and test a fresh VSIX package.
   - ⏳ Publish the first public beta via GitHub Releases.
   - ⏳ Verify cancellation at every dialog in both interfaces.
