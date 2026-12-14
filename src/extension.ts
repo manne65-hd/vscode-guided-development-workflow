@@ -1,3 +1,4 @@
+import { rmdir } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import * as vscode from "vscode";
 import { defaultBranchPrefix, defaultPrefixSettings, GdwVersionMismatchError, type BranchPrefix, loadProjectConfiguration, ProjectConfigurationError } from "./configuration.js";
@@ -5,7 +6,7 @@ import { checkFeatureBranchName, createFeatureBranch, featureBranchArgs, inspect
 import { gitStatusArgs, readGitStatus, remoteMainArgs } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
 import { branchHistoryGuidePath } from "./guide-path.js";
-import { GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, saveGuide } from "./save-guide.js";
+import { ArchiveDirectoryExistsError, GuideAlreadyExistsError, GuideChangedError, hasGitRootMarker, inspectGuide, reserveArchiveDirectory, saveGuide } from "./save-guide.js";
 import * as ui from "./quick-pick-ui.js";
 import { buildWebviewForm, selectedModule } from "./webview-form.js";
 
@@ -210,7 +211,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersi
   }
 
   const configuration = await loadProjectConfiguration(root.fsPath, installedVersion);
-  const { guidePath, branchPrefixes } = configuration;
+  const { guidePath, branchPrefixes, createBranchDirectory } = configuration;
   let prefixSettings = { prefix: defaultBranchPrefix, ...defaultPrefixSettings };
   if (!useWebview && branchPrefixes) {
     const task = await ui.selectPrefix(branchPrefixes);
@@ -267,13 +268,39 @@ async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersi
     ));
     return;
   }
-  output.appendLine(`> git ${featureBranchArgs(branchName, baseCommit).join(" ")}`);
-  await createFeatureBranch(root.fsPath, branchName, baseCommit);
+  const archivePath = branchHistoryGuidePath(branchName, new Date(), createBranchDirectory);
+  let archiveDirectory: string | undefined;
+  if (createBranchDirectory) {
+    try {
+      archiveDirectory = await reserveArchiveDirectory(root.fsPath, archivePath);
+    } catch (error) {
+      if (!(error instanceof ArchiveDirectoryExistsError)) {
+        throw error;
+      }
+      const message = vscode.l10n.t("The branch archive directory already exists: {0}. GDW did not create the branch.", error.message);
+      output.appendLine(message);
+      ui.warn(message);
+      return;
+    }
+  }
+
+  try {
+    output.appendLine(`> git ${featureBranchArgs(branchName, baseCommit).join(" ")}`);
+    await createFeatureBranch(root.fsPath, branchName, baseCommit);
+  } catch (error) {
+    if (archiveDirectory) {
+      await rmdir(archiveDirectory).catch(() => undefined);
+    }
+    throw error;
+  }
 
   let savedPath: string;
   try {
     savedPath = await saveGuide(root.fsPath, guidePath, content, existing);
   } catch (error) {
+    if (archiveDirectory) {
+      await rmdir(archiveDirectory).catch(() => undefined);
+    }
     const reason = error instanceof GuideChangedError
       ? vscode.l10n.t("The branch guide at {0} changed while you were answering. GDW did not replace it.", target)
       : error instanceof GuideAlreadyExistsError
@@ -287,7 +314,6 @@ async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersi
   output.appendLine(vscode.l10n.t("Branch {0} was created and the guide was saved to {1}.", branchName, savedPath));
 
   try {
-    const archivePath = branchHistoryGuidePath(branchName, new Date());
     const archivedPath = await saveGuide(root.fsPath, archivePath, content);
     output.appendLine(vscode.l10n.t("A copy of the branch guide was saved to {0}.", archivedPath));
   } catch (error) {

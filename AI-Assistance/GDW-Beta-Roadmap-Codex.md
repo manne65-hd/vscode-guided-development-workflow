@@ -194,7 +194,7 @@ For `feature/ui/webview/preview-guide`, both layouts use `.branch-history/open/f
 - Derive the archive name from the final confirmed branch. Preserve the existing separator and timestamp convention. A module-free `docs/update-examples` uses `update-examples` as its stem.
 - Keep the active guide path and overwrite checks independent of the archive setting. Keep existing archives in place. Preserve repository path protections and report partial failures accurately.
 - Developers may copy existing plans, specifications, diagrams or instructions into the folder manually. GDW creates only the directory and guide. Leave additional documents untouched.
-- **Proposal for collisions:** refuse an existing destination directory rather than merging unrelated planning documents into it. Reuse existing archive error reporting.
+- **Directory collisions:** if the exact destination directory already exists, stop before creating the branch or writing either guide. This also applies to an empty destination directory.
 
 - [ ] Exercise both layouts, a custom active `guidePath`, a same-minute collision and an archive write failure.
 - [ ] Switch formats between runs. Confirm older archives and manually added files stay byte-for-byte unchanged.

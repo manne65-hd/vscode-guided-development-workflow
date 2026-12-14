@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { compileFunction } from "node:vm";
@@ -146,4 +151,124 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   assert.deepEqual(moduleOptions, ["Inventory", "Continue without specifying a module"]);
   selectSkip = true;
   assert.equal(await quickPickUi.selectModule(modules, false), null);
+});
+
+test("branch preparation uses the configured archive layout and stops on a directory collision", async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), "gdw-archive-workflow-"));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const git = promisify(execFile);
+
+  for (const [scenario, createBranchDirectory] of [
+    ["default", undefined], ["disabled", false], ["directory", true],
+    ["collision", true], ["collision with documents", true], ["flat archive write failure", false],
+  ] as const) {
+    await t.test(scenario, async () => {
+      const root = join(temp, scenario);
+      const remote = join(temp, `${scenario}.git`);
+      await git("git", ["init", "--bare", "--initial-branch=main", remote], { cwd: temp });
+      await git("git", ["clone", remote, root], { cwd: temp });
+      const runGit = (args: string[]) => git("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd: root });
+      const guidePath = "local-guide/ACTIVE.md";
+      const archiveParent = join(root, ".branch-history", "open", "feature");
+      const archiveStem = "inventory--final-name_2026-12-14_05-30";
+      await mkdir(join(root, "config", "gdw"), { recursive: true });
+      await writeFile(join(root, ".gitignore"), "/local-guide/\n");
+      await writeFile(join(root, "config", "gdw", "modules.jsonc"), JSON.stringify({
+        inventory: { name: "Inventory", description: "Track stock." },
+      }));
+      await writeFile(join(root, "config", "gdw", "branch-rules.jsonc"), JSON.stringify({
+        guidePath, moduleQuestions: [], createBranchDirectory,
+      }));
+      if (scenario.startsWith("collision")) {
+        await mkdir(join(archiveParent, archiveStem), { recursive: true });
+      }
+      if (scenario === "flat archive write failure") {
+        await mkdir(join(archiveParent, archiveStem + ".md"), { recursive: true });
+      }
+      if (scenario === "collision with documents") {
+        const plan = join(archiveParent, archiveStem, "PLAN.md");
+        await writeFile(plan, "# Existing plan");
+        await runGit(["add", "--", plan]);
+      }
+      await runGit(["add", "--", ".gitignore", "config"]);
+      await runGit(["-c", "user.name=GDW Test", "-c", "user.email=gdw@example.invalid",
+        "-c", "commit.gpgSign=false", "commit", "-m", "Configure GDW"]);
+      await runGit(["push", "origin", "main"]);
+      await mkdir(join(root, "local-guide"));
+      await writeFile(join(root, guidePath), "# Original guide");
+
+      let command: (() => Promise<void>) | undefined;
+      const warnings: string[] = [];
+      const errors: string[] = [];
+      const workspaceRoot = { scheme: "file", fsPath: root };
+      const dependencies: Record<string, unknown> = {
+        vscode: {
+          commands: {
+            registerCommand(_id: string, handler: () => Promise<void>) { command = handler; },
+          },
+          l10n: { t: (message: string, value: string) => message.replace("{0}", () => value) },
+          workspace: {
+            isTrusted: true, workspaceFolders: [{ uri: workspaceRoot }], textDocuments: [],
+            getConfiguration: () => ({ get: () => false }),
+          },
+          window: { createOutputChannel: () => ({ appendLine() {}, append() {}, show() {} }) },
+        },
+        "./quick-pick-ui.js": {
+          warn: (message: string) => warnings.push(message),
+          error: (message: string) => errors.push(message),
+          reviewGitStatus: async () => true,
+          confirmPrepareNewGuide: async () => true,
+          selectModule: async (modules: Map<string, unknown>) => modules.get("inventory"),
+          inputTaskTitle: async () => "Original suggestion",
+          inputBranchSuffix: async () => "inventory/final-name",
+          confirmCreateBranch: async () => true,
+          openGuide: async () => {},
+        },
+      };
+      const extensionPath = require.resolve("../src/extension.js");
+      const requireDependency = createRequire(extensionPath);
+      const loadExtension = compileFunction(readFileSync(extensionPath, "utf8"), ["exports", "require", "Date"]);
+      const extension = {} as typeof import("../src/extension.js");
+      class FixedDate extends Date {
+        constructor() { super("2026-12-14T05:30:59Z"); }
+      }
+      loadExtension(extension, (id: string) => dependencies[id] ?? requireDependency(id), FixedDate);
+      extension.activate({ subscriptions: [], extension: { packageJSON: { version: "0.1.5" } } } as never);
+      assert.ok(command);
+      await command();
+
+      assert.deepEqual(errors, []);
+      const currentBranch = (await runGit(["branch", "--show-current"])).stdout.trim();
+      const activeGuide = await readFile(join(root, guidePath), "utf8");
+      if (scenario.startsWith("collision")) {
+        assert.equal(currentBranch, "main");
+        assert.equal((await runGit(["branch", "--list", "feature/inventory/final-name"])).stdout, "");
+        assert.equal(activeGuide, "# Original guide");
+        assert.deepEqual(await readdir(archiveParent), [archiveStem]);
+        const directory = join(archiveParent, archiveStem);
+        if (scenario === "collision with documents") {
+          assert.deepEqual(await readdir(directory), ["PLAN.md"]);
+          assert.equal(await readFile(join(directory, "PLAN.md"), "utf8"), "# Existing plan");
+        } else {
+          assert.deepEqual(await readdir(directory), []);
+        }
+        assert.equal(warnings.length, 1);
+        assert.match(warnings[0], /archive directory already exists/);
+        return;
+      }
+
+      assert.equal(currentBranch, "feature/inventory/final-name");
+      assert.match(activeGuide, /^# Original suggestion/);
+      if (scenario === "flat archive write failure") {
+        assert.equal(warnings.length, 1);
+        assert.match(warnings[0], /branch guide was saved, but GDW could not save the archive copy/);
+        assert.deepEqual(await readdir(join(archiveParent, archiveStem + ".md")), []);
+        return;
+      }
+      assert.deepEqual(warnings, []);
+      const archive = createBranchDirectory ? join(archiveStem, "BRANCH_GUIDE.md") : archiveStem + ".md";
+      assert.deepEqual(await readdir(archiveParent), [createBranchDirectory ? archiveStem : archive]);
+      assert.equal(await readFile(join(archiveParent, archive), "utf8"), activeGuide);
+    });
+  }
 });

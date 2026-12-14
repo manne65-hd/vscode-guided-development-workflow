@@ -16,7 +16,7 @@ export function selectedModule(module: Module, submodule?: Submodule) {
   };
 }
 
-export function buildWebviewForm({ branchPrefixes, modules, questions }: Omit<Configuration, "guidePath">) {
+export function buildWebviewForm({ branchPrefixes, modules, questions }: Pick<Configuration, "branchPrefixes" | "modules" | "questions">) {
   const prefixes = branchPrefixes ?? [{ prefix: defaultBranchPrefix, ...defaultPrefixSettings }];
   const needsPrefixSelection = prefixes.some((option) => !option.includeGeneralQuestions) ||
     questions.some((question) => question.prefixes !== undefined);

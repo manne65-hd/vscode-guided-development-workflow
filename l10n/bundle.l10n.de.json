@@ -20,6 +20,7 @@
   "Check the task description and answer every applicable question.": "Prüfe die Aufgabenbeschreibung und beantworte alle zutreffenden Fragen.",
   "Choose a branch name that can be used as an archive filename.": "Wähle einen Branch-Namen, der als Archivdateiname verwendet werden kann.",
   "A copy of the branch guide was saved to {0}.": "Eine Kopie des Branch-Leitfadens wurde unter {0} gespeichert.",
+  "The branch archive directory already exists: {0}. GDW did not create the branch.": "Der Archivordner für den Branch existiert bereits: {0}. GDW hat den Branch nicht erstellt.",
   "The branch guide was saved, but GDW could not save the archive copy: {0}": "Der Branch-Leitfaden wurde gespeichert. Die Archivkopie konnte nicht gespeichert werden: {0}",
   "GDW: Describe the task": "GDW: Aufgabe beschreiben",
   "Enter a short description of the task you want to prepare.": "Gib eine kurze Beschreibung des geplanten Features ein.",
