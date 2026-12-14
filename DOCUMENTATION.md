@@ -60,7 +60,7 @@ flowchart TD
 
     D --> G["branchPrefixes"]
     D --> H["generalQuestions"]
-    D --> I["questions"]
+    D --> I["moduleQuestions"]
 
     G --> J["Select a branch type"]
     J --> K["Select a module"]
@@ -176,14 +176,16 @@ In `modules.jsonc`, the object keys are the IDs. For example, GDW combines the p
 In `branch-rules.jsonc`, use the following conventions when defining both question arrays.
 
 - Put questions for everyone in `generalQuestions`. Omit the `modules` field on these questions.
-- Put scoped questions in `questions`. Give each one a nonempty `modules` array.
+- Put scoped questions in `moduleQuestions`. This array is required and can be empty. Give each question a nonempty `modules` array.
 - Use `["ui"]` for both interfaces or `["ui/webview"]` for the Webview alone.
 
-GDW preserves the order within each group. If you omit the entire `generalQuestions` array, GDW also accepts questions without a `modules` field in `questions`. Those questions apply to everyone.
+GDW preserves the order within each group. Omit `generalQuestions` when there are no general questions.
+
+To update an older ruleset, move questions with module references from `questions` to `moduleQuestions`. Move questions without module references to `generalQuestions`. GDW ignores the old `questions` key.
 
 ### Sharing one question across several modules
 
-A single question can target several module IDs. For a catalog containing all the modules in the table above, add the following object to the `questions` array in `branch-rules.jsonc`.
+A single question can target several module IDs. For a catalog containing all the modules in the table above, add the following object to the `moduleQuestions` array in `branch-rules.jsonc`.
 
 ```jsonc
 {
@@ -235,7 +237,7 @@ In `config/gdw/branch-rules.jsonc`, `id` identifies the question and `modules` r
     { "prefix": "fix/", "label": "Bug fix", "description": "Correct existing behavior." }
   ],
   "generalQuestions": [],
-  "questions": [
+  "moduleQuestions": [
     {
       "id": "stockTotals",      // Question ID
       "modules": ["inventory"], // Top-level module reference

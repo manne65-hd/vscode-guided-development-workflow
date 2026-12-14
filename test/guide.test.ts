@@ -10,7 +10,7 @@ function fixture(name: string): string {
   return readFileSync(join("test", "fixtures", name), "utf8");
 }
 
-type RulesFixture = { generalQuestions: { id: string }[]; questions: { id: string; modules?: string[] }[] };
+type RulesFixture = { generalQuestions: { id: string }[]; moduleQuestions: { id: string; modules?: string[] }[] };
 
 function parseFixture(text: string) {
   const errors: ParseError[] = [];
@@ -89,39 +89,44 @@ test("configuration identifies an unknown module and its question", () => {
   );
 });
 
-test("legacy questionnaires keep mixed question order and module filtering", () => {
-  const rules = rulesFixture();
-  const [first, ...rest] = rules.generalQuestions;
-  const legacy = parseQuestionnaire({ questions: [first, ...rules.questions, ...rest] }, modules);
+test("moduleQuestions is required and may be empty; the old key is ignored", () => {
+  const { generalQuestions, moduleQuestions } = rulesFixture();
 
+  assert.throws(() => parseQuestionnaire({ questions: moduleQuestions }, modules),
+    /Questionnaire\.moduleQuestions must be an array/);
+  assert.throws(() => parseQuestionnaire({ moduleQuestions: null }, modules),
+    /Questionnaire\.moduleQuestions must be an array/);
+  assert.throws(() => parseQuestionnaire({ generalQuestions: null, moduleQuestions: [] }, modules),
+    /Questionnaire\.generalQuestions must be an array/);
+  assert.deepEqual(parseQuestionnaire({ moduleQuestions: [], questions: moduleQuestions }, modules), []);
   assert.deepEqual(
-    questionsForModule(legacy, "receiving").map(({ id }) => id),
-    ["apiImpact", "referenceRequirement", "schemaChange", "existingData"],
+    parseQuestionnaire({ generalQuestions, moduleQuestions: [], questions: false }, modules).map(({ id }) => id),
+    generalQuestions.map(({ id }) => id),
   );
   assert.deepEqual(
-    questionsForModule(legacy, "inventory").map(({ id }) => id),
-    ["apiImpact", "stockTotals", "schemaChange", "existingData"],
+    parseQuestionnaire({ moduleQuestions }, modules).map(({ id }) => id),
+    moduleQuestions.map(({ id }) => id),
   );
 });
 
 test("split questionnaires reject duplicate question IDs across both groups", () => {
   const rules = rulesFixture();
-  rules.questions[0].id = rules.generalQuestions[0].id;
+  rules.moduleQuestions[0].id = rules.generalQuestions[0].id;
 
   assert.throws(() => parseQuestionnaire(rules, modules), /duplicate ID "apiImpact"/);
 });
 
 test("split questionnaires reject questions in the wrong group", () => {
   const rules = rulesFixture();
-  const scoped = rules.questions[0];
+  const scoped = rules.moduleQuestions[0];
   const general = rules.generalQuestions[0];
 
   assert.throws(
-    () => parseQuestionnaire({ generalQuestions: [scoped], questions: [] }, modules),
+    () => parseQuestionnaire({ generalQuestions: [scoped], moduleQuestions: [] }, modules),
     /General question "referenceRequirement" must not specify modules/,
   );
   assert.throws(
-    () => parseQuestionnaire({ generalQuestions: [], questions: [general] }, modules),
+    () => parseQuestionnaire({ generalQuestions: [], moduleQuestions: [general] }, modules),
     /Module question "apiImpact" must specify at least one module/,
   );
 });
@@ -136,7 +141,7 @@ test("submodules add scoped questions in order and appear in the guide", () => {
   });
   const rules = parseQuestionnaire({
     generalQuestions: [question("general")],
-    questions: [
+    moduleQuestions: [
       question("child", ["inventory/movements"]),
       question("shared", ["inventory", "inventory/movements"]),
       question("parent", ["inventory"]),
@@ -154,7 +159,7 @@ test("submodules add scoped questions in order and appear in the guide", () => {
   assert.match(guide, /inventory\/movements/);
   assert.deepEqual([...guide.matchAll(/^- \[ \] (.+)$/gm)].map((match) => match[1]), ids);
   assert.throws(() => parseQuestionnaire({
-    questions: [question("unknown", ["inventory/missing"])],
+    moduleQuestions: [question("unknown", ["inventory/missing"])],
   }, catalog), /references unknown module/);
   assert.throws(() => parseModuleCatalog({
     inventory: { ...item, submodules: { counts: { ...item, submodules: {} } } },

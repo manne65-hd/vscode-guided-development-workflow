@@ -178,12 +178,11 @@ export function parseQuestionnaire(
     return { id, prompt: string(question.prompt, `${path}.prompt`), modules: moduleIds, options };
   }
 
-  const scoped = list(questionnaire.questions, "Questionnaire.questions");
-  if (questionnaire.generalQuestions === undefined) {
-    return scoped.map((value, index) => parseQuestion(value, `questions[${index}]`));
-  }
-
-  const generalQuestions = list(questionnaire.generalQuestions, "Questionnaire.generalQuestions")
+  const scoped = list(questionnaire.moduleQuestions, "Questionnaire.moduleQuestions");
+  const general = questionnaire.generalQuestions === undefined
+    ? []
+    : list(questionnaire.generalQuestions, "Questionnaire.generalQuestions");
+  const generalQuestions = general
     .map((value, index) => {
       const question = parseQuestion(value, `generalQuestions[${index}]`);
       if (question.modules !== undefined) {
@@ -192,7 +191,7 @@ export function parseQuestionnaire(
       return question;
     });
   const moduleQuestions = scoped.map((value, index) => {
-    const question = parseQuestion(value, `questions[${index}]`);
+    const question = parseQuestion(value, `moduleQuestions[${index}]`);
     if (!question.modules?.length) {
       throw new Error(`Module question "${question.id}" must specify at least one module.`);
     }

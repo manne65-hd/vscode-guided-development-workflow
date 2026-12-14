@@ -35,21 +35,13 @@ This brief expands the eleven items under **Suggested next steps for the beta** 
 
 **Goal.** Make the three scopes explicit with `generalQuestions`, `branchPrefixQuestions` and `moduleQuestions`. Keep the existing module catalog and the two-level hierarchy.
 
-**Proposal — migration.** Read old configurations through a compatibility path. Write new examples using `moduleQuestions`. Avoid editing a consuming repository automatically.
+**Migration.** Require `moduleQuestions`, allowing an empty array. Keep `generalQuestions` optional. Each module question needs a nonempty `modules` array with valid references. Ignore the old `questions` key, including when both keys are present. With only the old key, configuration fails because the required new array is missing.
 
-| Input | Proposed handling |
-| --- | --- |
-| Only legacy `questions` | Preserve existing behavior, including unscoped questions and original ordering where supported. |
-| `generalQuestions` plus legacy `questions` | Preserve existing validation of both groups. |
-| New `moduleQuestions` | Require a nonempty `modules` array with valid references on each entry. |
-| Both `questions` and `moduleQuestions` | Reject with a clear migration message to avoid duplicate or silently ignored questions. |
-| Prefix-only configuration | Allow an explicit empty `moduleQuestions: []`. Decide whether omission is equivalent before relaxing validation. |
+To update an older ruleset, move scoped entries into `moduleQuestions` and unscoped entries into `generalQuestions`. Verify ordering with a representative branch.
 
-For a manual migration of a mixed legacy array, move unscoped entries into `generalQuestions` and scoped entries into `moduleQuestions`. Verify ordering with a representative branch. A blind key rename can invalidate unscoped questions.
-
-- [ ] Existing fixtures and legacy guide tests pass unchanged. Add separate fixtures for the new format and invalid mixed keys.
+- [ ] Verify missing and empty lists, ignored legacy keys, and equivalent guide output for migrated fixtures.
 - [ ] Reject duplicate question IDs across groups and duplicate option IDs within a question. Report the property and question involved.
-- [ ] Do not repurpose the existing synthetic fixtures as GDW’s own configuration.
+- [ ] Keep the existing synthetic fixtures independent of GDW’s own configuration.
 
 ## 3. Add branchPrefixQuestions
 

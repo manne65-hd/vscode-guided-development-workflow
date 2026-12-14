@@ -128,7 +128,7 @@
       ]
     }
   ],
-  "questions": [
+  "moduleQuestions": [
     {
       "id": "referenceRequirement",
       "prompt": "Is the supplier delivery note reference required?",
