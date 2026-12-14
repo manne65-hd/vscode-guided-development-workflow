@@ -1,13 +1,14 @@
 export const defaultGuidePath = ".ai-local/BRANCH_GUIDE.md";
 
-export function branchHistoryGuidePath(branchName: string, createdAt: Date): string {
+export function branchHistoryGuidePath(branchName: string, createdAt: Date, createBranchDirectory = false): string {
   const [prefix, ...segments] = branchName.split("/");
   if (!prefix || segments.length === 0 || segments.some((segment) => !segment)) {
     throw new Error("Branch history requires a prefix and a branch suffix.");
   }
 
   const minute = createdAt.toISOString().slice(0, 16).replace("T", "_").replace(":", "-");
-  const path = `.branch-history/open/${prefix}/${segments.join("--")}_${minute}.md`;
+  const stem = `.branch-history/open/${prefix}/${segments.join("--")}_${minute}`;
+  const path = createBranchDirectory ? `${stem}/BRANCH_GUIDE.md` : `${stem}.md`;
   guidePathParts(path);
   return path;
 }

@@ -313,7 +313,7 @@ function validateProjectFile<T>(file: string, validate: () => T): T {
 export async function loadProjectConfiguration(root: string, installedVersion: string) {
   const repositoryRoot = await realpath(root);
   const rules = await readProjectJsonc(repositoryRoot, branchRulesPath);
-  const { requiredGdwVersion } = validateProjectFile(branchRulesPath, () => object(rules, "Questionnaire"));
+  const { requiredGdwVersion, createBranchDirectory } = validateProjectFile(branchRulesPath, () => object(rules, "Questionnaire"));
   if (requiredGdwVersion !== undefined) {
     if (typeof requiredGdwVersion !== "string" || !requiredGdwVersion.trim() || validRange(requiredGdwVersion) === null) {
       throw new ProjectConfigurationError(branchRulesPath, "invalid-version-range",
@@ -334,6 +334,7 @@ export async function loadProjectConfiguration(root: string, installedVersion: s
       modules,
       questions: parseQuestionnaire(rules, modules, branchPrefixes),
       guidePath: parseGuidePath(rules),
+      createBranchDirectory: optionalBoolean(createBranchDirectory, "Questionnaire.createBranchDirectory", false),
       branchPrefixes,
     };
   });

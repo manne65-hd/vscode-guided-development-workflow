@@ -458,6 +458,8 @@ GDW flags an existing guide before replacement. After confirmation it rechecks t
 - **Active guide** — `.ai-local/BRANCH_GUIDE.md` by default. An explicit `guidePath` in the rules takes precedence. Existing guides stay at their original paths.
 - **Archive** — an identical copy under `.branch-history/open/<prefix>/` for version control. GDW joins the remaining branch segments with `--` and adds a UTC timestamp to the minute, for example `inventory--stock-counts--correct-totals_2026-12-11_18-42.md`. Existing copies are preserved.
 
+Set `"createBranchDirectory": true` at the root of `branch-rules.jsonc` to store the archive as `inventory--stock-counts--correct-totals_2026-12-11_18-42/BRANCH_GUIDE.md`. This leaves room for additional branch documents. If that exact directory already exists, GDW stops before creating the branch or saving the active guide. Omit the setting or set it to `false` to keep the single-file format.
+
 </details>
 
 <details>

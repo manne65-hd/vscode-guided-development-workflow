@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { guidePathParts } from "./guide-path.js";
 
 export class GuideAlreadyExistsError extends Error {}
+export class ArchiveDirectoryExistsError extends Error {}
 export class GuideChangedError extends Error {}
 
 type GuideSnapshot = {
@@ -28,11 +29,13 @@ export async function hasGitRootMarker(root: string): Promise<boolean> {
   }
 }
 
-async function resolveGuideTarget(root: string, guidePath: string, createParents: boolean): Promise<string | undefined> {
+async function resolveGuideTarget(
+  root: string, guidePath: string, createParents: boolean, reserveFinalDirectory = false,
+): Promise<string | undefined> {
   const parts = guidePathParts(guidePath);
   let parent = await realpath(root);
 
-  for (const part of parts.slice(0, -1)) {
+  for (const [index, part] of parts.slice(0, -1).entries()) {
     const directory = join(parent, part);
     if (createParents) {
       try {
@@ -40,6 +43,9 @@ async function resolveGuideTarget(root: string, guidePath: string, createParents
       } catch (error) {
         if (errorCode(error) !== "EEXIST") {
           throw error;
+        }
+        if (reserveFinalDirectory && index === parts.length - 2) {
+          throw new ArchiveDirectoryExistsError(directory);
         }
       }
     }
@@ -57,6 +63,14 @@ async function resolveGuideTarget(root: string, guidePath: string, createParents
     parent = directory;
   }
   return join(parent, parts[parts.length - 1]);
+}
+
+export async function reserveArchiveDirectory(root: string, archivePath: string): Promise<string> {
+  const target = await resolveGuideTarget(root, archivePath, true, true);
+  if (!target) {
+    throw new Error("Could not resolve the archive path.");
+  }
+  return dirname(target);
 }
 
 async function targetInfo(target: string) {
