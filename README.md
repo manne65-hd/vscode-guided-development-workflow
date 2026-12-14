@@ -40,7 +40,7 @@ Choose a task type, a module and a task. For example, GDW can suggest `fix/inven
 - ✅ **Project configuration and interfaces**
   - ✅ Read JSONC catalogs and rules, including configurable branch prefixes.
   - ✅ Ask general questions, then module questions and finally submodule questions.
-  - ✅ Support Quick Picks and an optional Webview with English and German interface text.
+  - ✅ Support the Webview and Quick Picks with English and German interface text.
 - ✅ **Branch guides**
   - ✅ Generate guidance, AI instructions and an acceptance checklist from selected answers.
   - ✅ Save the active guide and preserve a timestamped archive copy.
@@ -71,15 +71,14 @@ Choose a task type, a module and a task. For example, GDW can suggest `fix/inven
     - 💡 Store `BRANCH_GUIDE.md` inside the directory, allowing developers
       to add branch-specific documentation and instructions.
     - 💡 Default to `false` to preserve the existing archive structure.
-  - ⏳ Introduce an optional repository-wide `rulesetMetadata` configuration object.
+  - ✅ Introduce an optional repository-wide `rulesetMetadata` configuration object.
     - `name`
     - `version`
     - `date`
     - `author`
       - 💡 Append an italicized footer below a horizontal rule in `BRANCH_GUIDE.md` when all four fields contain non-empty strings.
       - 💡 Footer format: *Created using `<name>` (`<version>`), dated `<date>`, authored by `<author>`.*
-  - ⏳ Make the Webview the default user interface instead of the VS Code Quick Pick interface.
-      - 💡 The `gdw.useWebview` setting will default to `true`. Users must explicitly set it to `false` to switch back to the Quick Pick interface.
+  - ✅ Open the Webview by default. Set `gdw.useWebview` to `false` in VS Code user settings to use Quick Picks.
   - ⏳ Start eating my own dog food.
     - 💡 Use GDW to guide the further development of GDW itself.
   - ⏳ [Branch Guide Sync](AI-Assistance/BRANCH-GUIDE-SYNC.md) —

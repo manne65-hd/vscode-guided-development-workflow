@@ -205,7 +205,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersi
   if (!baseCommit) {
     return;
   }
-  const useWebview = vscode.workspace.getConfiguration("gdw").get("useWebview", false);
+  const useWebview = vscode.workspace.getConfiguration("gdw").get("useWebview", true);
   if (!useWebview && !(await ui.reviewGitStatus())) {
     return;
   }
