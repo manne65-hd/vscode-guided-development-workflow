@@ -24,6 +24,7 @@ export type Question = {
   id: string;
   prompt: string;
   modules?: string[];
+  prefixes?: string[];
   options: Option[];
 };
 
@@ -128,9 +129,11 @@ export function parseGuidePath(input: unknown): string {
 export function parseQuestionnaire(
   input: unknown,
   modules: ReadonlyMap<string, Module>,
+  branchPrefixes = parseBranchPrefixes(input),
 ): Question[] {
   const questionnaire = object(input, "Questionnaire");
   const questionIds = new Set<string>();
+  const prefixReferences = new Set(branchPrefixes?.map(({ prefix }) => prefix) ?? [defaultBranchPrefix]);
   const moduleReferences = new Set(modules.keys());
   for (const module of modules.values()) {
     for (const child of module.submodules ?? []) {
@@ -175,7 +178,17 @@ export function parseQuestionnaire(
     if (options.length === 0) {
       throw new Error(`${path} must have at least one option.`);
     }
-    return { id, prompt: string(question.prompt, `${path}.prompt`), modules: moduleIds, options };
+    const prefixes = question.prefixes === undefined ? undefined
+      : list(question.prefixes, `${path}.prefixes`).map((value) => {
+          const prefix = string(value, `${path}.prefixes entry`);
+          if (!prefixReferences.has(prefix)) {
+            throw new Error(`${path} references unknown branch prefix "${prefix}".`);
+          }
+          return prefix;
+        });
+
+    return { id, prompt: string(question.prompt, `${path}.prompt`), modules: moduleIds,
+      ...(prefixes === undefined ? {} : { prefixes }), options };
   }
 
   const scoped = list(questionnaire.moduleQuestions, "Questionnaire.moduleQuestions");
@@ -188,16 +201,31 @@ export function parseQuestionnaire(
       if (question.modules !== undefined) {
         throw new Error(`General question "${question.id}" must not specify modules.`);
       }
+      if (question.prefixes !== undefined) {
+        throw new Error(`General question "${question.id}" must not specify prefixes.`);
+      }
       return question;
     });
+  const prefixEntries = questionnaire.branchPrefixQuestions === undefined ? []
+    : list(questionnaire.branchPrefixQuestions, "Questionnaire.branchPrefixQuestions");
+  const prefixQuestions = prefixEntries.map((value, index) => {
+    const question = parseQuestion(value, `branchPrefixQuestions[${index}]`);
+    if (!question.prefixes?.length || question.modules !== undefined) {
+      throw new Error(`Branch prefix question "${question.id}" must specify at least one prefix and omit modules.`);
+    }
+    return question;
+  });
   const moduleQuestions = scoped.map((value, index) => {
     const question = parseQuestion(value, `moduleQuestions[${index}]`);
     if (!question.modules?.length) {
       throw new Error(`Module question "${question.id}" must specify at least one module.`);
     }
+    if (question.prefixes !== undefined) {
+      throw new Error(`Module question "${question.id}" must not specify prefixes.`);
+    }
     return question;
   });
-  return [...generalQuestions, ...moduleQuestions];
+  return [...generalQuestions, ...prefixQuestions, ...moduleQuestions];
 }
 
 const moduleCatalogPath = "config/gdw/modules.jsonc";
@@ -280,10 +308,13 @@ export async function loadProjectConfiguration(root: string, installedVersion: s
 
   const catalog = await readProjectJsonc(repositoryRoot, moduleCatalogPath);
   const modules = validateProjectFile(moduleCatalogPath, () => parseModuleCatalog(catalog));
-  return validateProjectFile(branchRulesPath, () => ({
-    modules,
-    questions: parseQuestionnaire(rules, modules),
-    guidePath: parseGuidePath(rules),
-    branchPrefixes: parseBranchPrefixes(rules),
-  }));
+  return validateProjectFile(branchRulesPath, () => {
+    const branchPrefixes = parseBranchPrefixes(rules);
+    return {
+      modules,
+      questions: parseQuestionnaire(rules, modules, branchPrefixes),
+      guidePath: parseGuidePath(rules),
+      branchPrefixes,
+    };
+  });
 }

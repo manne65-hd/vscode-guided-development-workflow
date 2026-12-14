@@ -12,12 +12,19 @@ const rules: unknown = parse(readFileSync("test/fixtures/branch-rules.jsonc", "u
 const questions = parseQuestionnaire(rules, modules);
 const form = buildWebviewForm({ modules, questions, branchPrefixes: parseBranchPrefixes(rules) });
 
+function answersFor(ids: string[], options: string[]) {
+  return ids.map((questionId, index) => ({ questionId, optionId: options[index] }));
+}
+
 const input = {
   prefix: "hotfix/",
   moduleId: "inventory",
   submoduleId: "movements",
   title: "  Correct stock totals  ",
-  answers: ["none", "no", "no", "yes", "yes"],
+  answers: answersFor(
+    ["apiImpact", "schemaChange", "existingData", "stockTotals", "movementCorrection"],
+    ["none", "no", "no", "yes", "yes"],
+  ),
 };
 
 test("the Webview offers parent questions before the selected submodule's questions", () => {
@@ -45,14 +52,17 @@ test("the Webview validates module, prefix and answers before preparing a branch
     { ...input, prefix: "missing/" },
     { ...input, title: "  " },
     { ...input, answers: ["none"] },
-    { ...input, answers: ["none", "no", "no", "no", "missing"] },
+    { ...input, answers: input.answers.map((answer) => ({ ...answer, optionId: "missing" })) },
   ]) {
     assert.equal(validateWebviewSubmission(form, invalid), undefined);
   }
   const fallback = buildWebviewForm({ modules, questions, branchPrefixes: undefined });
   const result = validateWebviewSubmission(fallback, {
     ...input, prefix: "feature/", moduleId: "receiving", submoduleId: "",
-    answers: ["none", "no", "no", "optional"],
+    answers: answersFor(
+      ["apiImpact", "schemaChange", "existingData", "referenceRequirement"],
+      ["none", "no", "no", "optional"],
+    ),
   });
   assert.equal(result?.guideModule.id, "receiving");
   assert.equal(result?.answers.get("referenceRequirement"), "optional");
@@ -136,4 +146,23 @@ test("the Webview rejects invalid messages and closing it cancels the form", { t
   assert.equal(result?.guideModule.id, "inventory/movements");
   assert.equal(result?.branchName, "hotfix/inventory/movements/corrected-name");
   assert.deepEqual(checked, ["hotfix/taken", "hotfix/inventory/movements/corrected-name"]);
+});
+
+test("changing the prefix rejects stale answers even when the new question uses the same option IDs", () => {
+  const branchPrefixes = parseBranchPrefixes(rules);
+  const prefixQuestions = [
+    { id: "docsOnly", prompt: "Update examples?", prefixes: ["docs/"], options: [{ id: "yes", label: "Yes" }] },
+    { id: "fixOnly", prompt: "Add regression coverage?", prefixes: ["fix/"], options: [{ id: "yes", label: "Yes" }] },
+  ];
+  const formWithPrefixes = buildWebviewForm({
+    modules, questions: [...questions.slice(0, 3), ...prefixQuestions, ...questions.slice(3)], branchPrefixes,
+  });
+  const docs = {
+    ...input, prefix: "docs/",
+    answers: [...input.answers.slice(0, 3), { questionId: "docsOnly", optionId: "yes" }, ...input.answers.slice(3)],
+  };
+  assert.deepEqual([...validateWebviewSubmission(formWithPrefixes, docs)!.answers.keys()],
+    ["apiImpact", "schemaChange", "existingData", "docsOnly", "stockTotals", "movementCorrection"]);
+  assert.equal(validateWebviewSubmission(formWithPrefixes, { ...docs, prefix: "fix/" }), undefined);
+  assert.equal(validateWebviewSubmission(formWithPrefixes, { ...docs, prefix: "hotfix/" }), undefined);
 });
