@@ -1,6 +1,6 @@
 import { isAbsolute, join, relative, sep } from "node:path";
 import * as vscode from "vscode";
-import { defaultBranchPrefix, GdwVersionMismatchError, loadProjectConfiguration, ProjectConfigurationError } from "./configuration.js";
+import { defaultBranchPrefix, defaultPrefixSettings, GdwVersionMismatchError, type BranchPrefix, loadProjectConfiguration, ProjectConfigurationError } from "./configuration.js";
 import { checkFeatureBranchName, createFeatureBranch, featureBranchArgs, inspectFeatureBase, suggestBranchSuffix, switchToMain, switchToMainArgs, type BaseProblem } from "./feature-branch.js";
 import { gitStatusArgs, readGitStatus, remoteMainArgs } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
@@ -158,20 +158,21 @@ async function chooseBranchName(root: string, prefix: string, suggested: string)
 }
 
 async function collectQuickPickTask(
-  { modules, questions }: Awaited<ReturnType<typeof loadProjectConfiguration>>, prefix: string,
+  { modules, questions }: Awaited<ReturnType<typeof loadProjectConfiguration>>,
+  { prefix, mustPickModule, includeGeneralQuestions }: Pick<BranchPrefix, "prefix" | "mustPickModule" | "includeGeneralQuestions">,
 ) {
-  const module = await ui.selectModule(modules);
-  if (!module) {
+  const module = await ui.selectModule(modules, mustPickModule);
+  if (module === undefined) {
     return;
   }
 
-  const child = module.submodules?.length
+  const child = module?.submodules?.length
     ? await ui.selectSubmodule(module, module.submodules)
     : undefined;
-  if (module.submodules?.length && !child) {
+  if (module?.submodules?.length && !child) {
     return;
   }
-  const guideModule = selectedModule(module, child);
+  const guideModule = module ? selectedModule(module, child) : undefined;
 
   const title = await ui.inputTaskTitle();
   if (title === undefined) {
@@ -179,7 +180,7 @@ async function collectQuickPickTask(
   }
 
   const answers = new Map<string, string>();
-  for (const question of questionsForModule(questions, guideModule.id, guideModule.parentId, prefix)) {
+  for (const question of questionsForModule(questions, guideModule?.id, guideModule?.parentId, prefix, includeGeneralQuestions)) {
     const answer = await ui.selectAnswer(question);
     if (!answer) {
       return;
@@ -187,7 +188,7 @@ async function collectQuickPickTask(
     answers.set(question.id, answer);
   }
 
-  return { prefix, moduleId: module.id, submoduleId: child?.id, guideModule, title, answers, branchName: undefined };
+  return { prefix, includeGeneralQuestions, moduleId: module?.id, submoduleId: child?.id, guideModule, title, answers, branchName: undefined };
 }
 
 async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersion: string): Promise<void> {
@@ -210,13 +211,13 @@ async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersi
 
   const configuration = await loadProjectConfiguration(root.fsPath, installedVersion);
   const { guidePath, branchPrefixes } = configuration;
-  let prefix = defaultBranchPrefix;
+  let prefixSettings = { prefix: defaultBranchPrefix, ...defaultPrefixSettings };
   if (!useWebview && branchPrefixes) {
     const task = await ui.selectPrefix(branchPrefixes);
     if (!task) {
       return;
     }
-    prefix = task;
+    prefixSettings = task;
   }
   const target = join(root.fsPath, guidePath);
   const existing = await inspectGuide(root.fsPath, guidePath);
@@ -231,7 +232,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersi
         baseCommit, target, replaceGuide: existing !== undefined,
         checkBranchName: (name) => branchNameProblem(root.fsPath, name),
       })
-    : await collectQuickPickTask(configuration, prefix);
+    : await collectQuickPickTask(configuration, prefixSettings);
   if (!task) {
     return;
   }
@@ -255,6 +256,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersi
     title,
     module: guideModule,
     prefix: task.prefix,
+    includeGeneralQuestions: task.includeGeneralQuestions,
     git: { baseBranch: "main", baseCommit, updateOutcome: "Already up to date", branchName },
   }, configuration.questions, answers);
 

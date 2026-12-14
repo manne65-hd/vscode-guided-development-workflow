@@ -90,6 +90,13 @@ The branch prefix determines the first part of the branch name. An optional `bra
 
 Both configuration files accept comments and trailing commas. The optional `branchPrefixes` array sets the available task types in display order. Each entry supplies a lowercase `prefix` ending in `/`, a `label` and a `description`. Without this array, GDW uses `feature/`.
 
+### Control module selection and general questions
+
+Each entry in `branchPrefixes` accepts two independent optional booleans. Both default to `true`, including for the implicit `feature/` prefix.
+
+- Set `mustPickModule` to `false` to offer **Continue without specifying a module**. If the developer skips module selection, the proposed branch name has only the prefix and task, such as `docs/update-examples`. The guide omits the module line and module questions. Selecting a module with submodules still requires selecting a submodule.
+- Set `includeGeneralQuestions` to `false` to omit general questions from the prompts and guide. Prefix questions still apply. Module questions apply when a module is selected.
+
 ### Ask questions for selected branch prefixes
 
 Add optional `branchPrefixQuestions` at the top level of `branch-rules.jsonc`. Each question has a nonempty `prefixes` array. Use the exact configured prefix, including its trailing slash. If `branchPrefixes` is omitted, the implicit `feature/` prefix is available. You can omit `branchPrefixQuestions` or leave the array empty.
@@ -326,7 +333,7 @@ Open **View → Output** and select **GDW** to inspect the commands and results.
 
 ### Naming and confirmation
 
-Select a submodule whenever the chosen module defines one. GDW preserves question order within each group. You can edit the proposed name after its fixed prefix. The default structure is `<prefix>/<module>/<task>` or `<prefix>/<module>/<submodule>/<task>`.
+Select a submodule whenever the chosen module defines one. A task type can allow skipping module selection entirely. GDW preserves question order within each group. You can edit the proposed name after its fixed prefix. The default structure is `<prefix>/<module>/<task>` or `<prefix>/<module>/<submodule>/<task>`.
 
 Before confirmation, review the base commit and guide path. GDW flags an existing guide before replacement and checks Git state again before creating the branch. You handle commits and pushes yourself.
 

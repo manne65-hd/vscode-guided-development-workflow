@@ -36,7 +36,9 @@ test("loads the selected repository's catalog, questionnaire and guide path", as
   assert.equal(config.modules.get("dispatch")?.name, "Versand");
   assert.deepEqual(config.questions.map(({ id }) => id), ["batch"]);
   assert.equal(config.guidePath, "docs/FEATURE.md");
-  assert.deepEqual(config.branchPrefixes, rules.branchPrefixes);
+  assert.deepEqual(config.branchPrefixes, rules.branchPrefixes.map((entry) => ({
+    ...entry, mustPickModule: true, includeGeneralQuestions: true,
+  })));
 });
 
 test("reports the exact missing file without falling back to bundled examples", async (t) => {
@@ -82,8 +84,20 @@ test("rejects a configuration directory link pointing outside the repository", a
 test("validates branch prefixes and preserves their configured order", () => {
   const fix = { prefix: "fix/", label: "Fix a bug", description: "Repair a defect." };
   const docs = { prefix: "docs/", label: "Update documentation", description: "Update a guide." };
-  assert.deepEqual(parseBranchPrefixes({ branchPrefixes: [fix, docs] }), [fix, docs]);
+  assert.deepEqual(parseBranchPrefixes({ branchPrefixes: [fix, docs] }), [fix, docs].map((entry) => ({
+    ...entry, mustPickModule: true, includeGeneralQuestions: true,
+  })));
   assert.equal(parseBranchPrefixes({}), undefined);
+  assert.deepEqual(parseBranchPrefixes({ branchPrefixes: [
+    { ...fix, mustPickModule: false }, { ...docs, includeGeneralQuestions: false },
+  ] }), [
+    { ...fix, mustPickModule: false, includeGeneralQuestions: true },
+    { ...docs, mustPickModule: true, includeGeneralQuestions: false },
+  ]);
+  assert.throws(() => parseBranchPrefixes({ branchPrefixes: [{ ...fix, mustPickModule: "false" }] }),
+    /mustPickModule must be a boolean/);
+  assert.throws(() => parseBranchPrefixes({ branchPrefixes: [{ ...docs, includeGeneralQuestions: null }] }),
+    /includeGeneralQuestions must be a boolean/);
   assert.throws(() => parseBranchPrefixes({ branchPrefixes: [] }), /at least one/);
   assert.throws(() => parseBranchPrefixes({ branchPrefixes: [fix, fix] }), /duplicate ID/);
   assert.throws(() => parseBranchPrefixes({ branchPrefixes: [{ ...fix, prefix: "fix//" }] }), /ending in/);

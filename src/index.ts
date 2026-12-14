@@ -4,7 +4,8 @@ type GuideContext = {
   title: string;
   summary?: string;
   prefix?: string;
-  module: { id: string; name: string; parentId?: string };
+  includeGeneralQuestions?: boolean;
+  module?: { id: string; name: string; parentId?: string };
   git?: {
     baseBranch: string;
     baseCommit: string;
@@ -15,21 +16,24 @@ type GuideContext = {
 
 export function questionsForModule(
   questions: readonly Question[],
-  moduleId: string,
+  moduleId: string | undefined,
   parentId?: string,
   prefix?: string,
+  includeGeneralQuestions = true,
 ): Question[] {
   const selected = questions.filter((question) =>
-    question.prefixes ? prefix !== undefined && question.prefixes.includes(prefix) : true);
+    question.prefixes ? prefix !== undefined && question.prefixes.includes(prefix)
+      : question.modules !== undefined || includeGeneralQuestions);
   if (parentId !== undefined) {
     return [
       ...selected.filter((question) => question.modules === undefined),
       ...selected.filter((question) => question.modules?.includes(parentId)),
       ...selected.filter((question) =>
-        question.modules?.includes(moduleId) && !question.modules.includes(parentId)),
+        moduleId !== undefined && question.modules?.includes(moduleId) && !question.modules.includes(parentId)),
     ];
   }
-  return selected.filter((question) => question.modules?.includes(moduleId) ?? true);
+  return selected.filter((question) =>
+    question.modules === undefined || (moduleId !== undefined && question.modules.includes(moduleId)));
 }
 
 function singleLine(value: string): string {
@@ -41,7 +45,10 @@ export function generateGuide(
   questions: readonly Question[],
   answers: ReadonlyMap<string, string>,
 ): string {
-  const selected = questionsForModule(questions, context.module.id, context.module.parentId, context.prefix).map((question) => {
+  const applicable = questionsForModule(
+    questions, context.module?.id, context.module?.parentId, context.prefix, context.includeGeneralQuestions,
+  );
+  const selected = applicable.map((question) => {
     const answer = answers.get(question.id);
     const option = question.options.find((option) => option.id === answer);
     if (!option) {
@@ -56,12 +63,12 @@ export function generateGuide(
   if (context.summary?.trim()) {
     lines.push("", context.summary.trim());
   }
-  lines.push(
-    "",
-    "## Context",
-    "",
-    `- Module: ${singleLine(context.module.name)} (\`${context.module.id}\`)`,
-  );
+  if (context.module || context.git) {
+    lines.push("", "## Context", "");
+  }
+  if (context.module) {
+    lines.push(`- Module: ${singleLine(context.module.name)} (\`${context.module.id}\`)`);
+  }
   if (context.git) {
     const { baseBranch, baseCommit, updateOutcome, branchName } = context.git;
     lines.push(

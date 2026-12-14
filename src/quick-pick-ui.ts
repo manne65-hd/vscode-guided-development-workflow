@@ -39,17 +39,17 @@ export async function reviewGitStatus(): Promise<boolean> {
   return review?.proceed === true;
 }
 
-export async function selectPrefix(branchPrefixes: NonNullable<Configuration["branchPrefixes"]>): Promise<string | undefined> {
+export async function selectPrefix(branchPrefixes: NonNullable<Configuration["branchPrefixes"]>): Promise<NonNullable<Configuration["branchPrefixes"]>[number] | undefined> {
   const task = await vscode.window.showQuickPick(
-    branchPrefixes.map(({ prefix, label, description }) => ({
-      label,
-      description: prefix,
-      detail: description,
-      prefix,
+    branchPrefixes.map((settings) => ({
+      settings,
+      label: settings.label,
+      description: settings.prefix,
+      detail: settings.description,
     })),
     { title: vscode.l10n.t("GDW: What kind of task is this?") },
   );
-  return task?.prefix;
+  return task?.settings;
 }
 
 export async function confirmPrepareNewGuide(target: string): Promise<boolean> {
@@ -62,15 +62,19 @@ export async function confirmPrepareNewGuide(target: string): Promise<boolean> {
   return action === prepare;
 }
 
-export async function selectModule(modules: Configuration["modules"]): Promise<Module | undefined> {
-  const selection = await vscode.window.showQuickPick(
+export async function selectModule(
+  modules: Configuration["modules"], mustPickModule: boolean,
+): Promise<Module | null | undefined> {
+  const choices: (vscode.QuickPickItem & { module: Module | null })[] =
     [...modules.values()].map((module) => ({
       label: module.name,
       detail: module.description,
       module,
-    })),
-    { title: vscode.l10n.t("GDW: Choose a module") },
-  );
+    }));
+  if (!mustPickModule) {
+    choices.push({ label: vscode.l10n.t("Continue without specifying a module"), module: null });
+  }
+  const selection = await vscode.window.showQuickPick(choices, { title: vscode.l10n.t("GDW: Choose a module") });
   return selection?.module;
 }
 
