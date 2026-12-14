@@ -16,7 +16,7 @@
       "properties": {
         "gdw.useWebview": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "scope": "application",
           "description": "%configuration.useWebview.description%"
         }

@@ -344,7 +344,7 @@ Before confirmation, review the base commit and guide path. GDW flags an existin
 
 ### Quick Picks or Webview
 
-Quick Picks are the default. Enable `gdw.useWebview` in your VS Code user settings for a single form with branch review and confirmation. Workspace settings cannot override this preference. The repository supplies the questionnaire text.
+GDW opens the Webview by default. Set `gdw.useWebview` to `false` in your VS Code user settings to use Quick Picks. Workspace settings cannot override this preference. The repository supplies the questionnaire text.
 
 Quick Picks take you through the questions one at a time. The Webview keeps the task, answers and final review in the same tab. Both modes use the same rules and accept one answer per question.
 

@@ -9,6 +9,13 @@ import { createRequire } from "node:module";
 import { compileFunction } from "node:vm";
 import { test } from "node:test";
 
+test("the manifest defaults to Webview and keeps interface selection in user settings", () => {
+  const manifest = JSON.parse(readFileSync(join(__dirname, "../../package.json"), "utf8"));
+  const setting = manifest.contributes.configuration.properties["gdw.useWebview"];
+  assert.equal(setting.default, true);
+  assert.equal(setting.scope, "application");
+});
+
 test("a visible warning does not prevent a new GDW run after correcting the base", { timeout: 2_000 }, async () => {
   let command: (() => Promise<void>) | undefined;
   let baseProblem: "not-main" | "dirty" | undefined = "not-main";
@@ -19,7 +26,7 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   const warnings: string[] = [];
   let reviews = 0;
   let continueReview = false;
-  let useWebview = false;
+  let useWebview: boolean | undefined = false;
   let enforceVersion = false;
   const errors: string[] = [];
   const offeredPrefixes: string[] = [];
@@ -37,7 +44,7 @@ test("a visible warning does not prevent a new GDW run after correcting the base
     l10n: { t: (message: string) => message },
     workspace: {
       isTrusted: true, workspaceFolders: [{ uri: root }], textDocuments: [],
-      getConfiguration: () => ({ get: () => useWebview }),
+      getConfiguration: () => ({ get: (_key: string, fallback: boolean) => useWebview ?? fallback }),
     },
     window: {
       showErrorMessage(message: string) { errors.push(message); },
@@ -137,9 +144,12 @@ test("a visible warning does not prevent a new GDW run after correcting the base
 
   baseProblem = undefined;
   enforceVersion = true;
+  const previousReviews = reviews;
   await command();
-  useWebview = true;
+  assert.equal(reviews, previousReviews + 1, "explicit false opens the Quick Pick review");
+  useWebview = undefined;
   await command();
+  assert.equal(reviews, previousReviews + 1, "the Webview path skips the Quick Pick review by default");
   assert.equal(errors.length, 2);
   assert.ok(errors.every((message) => message.includes("Update GDW to a compatible version")));
   assert.deepEqual(offeredPrefixes, ["fix/", "docs/"]);
