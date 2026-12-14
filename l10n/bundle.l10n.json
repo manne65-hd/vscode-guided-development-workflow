@@ -1,4 +1,7 @@
 {
+  "GDW {0} does not meet requiredGdwVersion {1} in {2}. Update GDW to a compatible version.": "GDW {0} does not meet requiredGdwVersion {1} in {2}. Update GDW to a compatible version.",
+  "GDW {0} does not meet requiredGdwVersion {1} in {2}. Install a compatible GDW version or ask the project maintainer to review the requirement.": "GDW {0} does not meet requiredGdwVersion {1} in {2}. Install a compatible GDW version or ask the project maintainer to review the requirement.",
+  "Invalid requiredGdwVersion in {0}. Enter a nonempty SemVer range.": "Invalid requiredGdwVersion in {0}. Enter a nonempty SemVer range.",
   "Review branch": "Review branch",
   "Branch name": "Branch name",
   "Base commit on main": "Base commit on main",

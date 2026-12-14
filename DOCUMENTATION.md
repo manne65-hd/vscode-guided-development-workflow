@@ -88,6 +88,12 @@ The branch prefix determines the first part of the branch name. Choosing `fix/` 
 
 Both configuration files accept comments and trailing commas. The optional `branchPrefixes` array sets the available task types in display order. Each entry supplies a lowercase `prefix` ending in `/`, a `label` and a `description`. Without this array, GDW uses `feature/`.
 
+### Require a GDW version
+
+Set the optional top-level `requiredGdwVersion` in `branch-rules.jsonc`, for example `"requiredGdwVersion": ">=0.1.5 <0.2.0"`. GDW checks its running extension manifest version against the [npm SemVer range](https://github.com/npm/node-semver#ranges) before reading the module catalog or showing questions. Standard SemVer prerelease matching applies. The VSIX filename and Git tag are independent of the manifest version.
+
+An invalid range or a version mismatch stops branch preparation before creating a task branch or writing guides. Omitting the setting skips the version check. GDW builds released before this feature ignore the setting, so update installations before relying on it.
+
 **Upgrading an older configuration?** Move `config/modules.json` and `.vscode/branch-rules.json` to the corresponding JSONC paths above. Their contents can stay unchanged.
 
 The following examples use GDW itself as a sample project. The names and questions are illustrative.

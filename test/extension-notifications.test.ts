@@ -14,6 +14,9 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   const warnings: string[] = [];
   let reviews = 0;
   let continueReview = false;
+  let useWebview = false;
+  let enforceVersion = false;
+  const errors: string[] = [];
   const offeredPrefixes: string[] = [];
   const root = { scheme: "file", fsPath: "/sample" };
   const output = { appendLine() {}, append() {}, show() {} };
@@ -27,9 +30,10 @@ test("a visible warning does not prevent a new GDW run after correcting the base
     l10n: { t: (message: string) => message },
     workspace: {
       isTrusted: true, workspaceFolders: [{ uri: root }], textDocuments: [],
-      getConfiguration: () => ({ get: () => false }),
+      getConfiguration: () => ({ get: () => useWebview }),
     },
     window: {
+      showErrorMessage(message: string) { errors.push(message); },
       createOutputChannel: () => output,
       showWarningMessage(message: string) {
         warnings.push(message);
@@ -51,16 +55,22 @@ test("a visible warning does not prevent a new GDW run after correcting the base
       },
     },
   };
+  const { GdwVersionMismatchError } = await import("../src/configuration.js");
   const dependencies: Record<string, unknown> = {
     vscode,
     "./configuration.js": {
       defaultBranchPrefix: "feature/",
-      loadProjectConfiguration: async () => ({
-        branchPrefixes: [
-          { prefix: "fix/", label: "Fix", description: "Repair a defect." },
-          { prefix: "docs/", label: "Docs", description: "Update a guide." },
-        ],
-      }),
+      GdwVersionMismatchError,
+      loadProjectConfiguration: async (_root: string, version: string) => {
+        assert.equal(version, "0.1.5");
+        if (enforceVersion) throw new GdwVersionMismatchError("config/gdw/branch-rules.jsonc", version, ">=0.2.0", true);
+        return {
+          branchPrefixes: [
+            { prefix: "fix/", label: "Fix", description: "Repair a defect." },
+            { prefix: "docs/", label: "Docs", description: "Update a guide." },
+          ],
+        };
+      },
     },
     "./feature-branch.js": {
       inspectFeatureBase: async () => baseProblem ? { problem: baseProblem, branch } : { commit: "sample-commit" },
@@ -74,7 +84,7 @@ test("a visible warning does not prevent a new GDW run after correcting the base
     "./save-guide.js": { hasGitRootMarker: async () => true },
   };
   const extensionPath = require.resolve("../src/extension.js");
-  const exports: { activate?: (context: { subscriptions: unknown[] }) => void } = {};
+  const exports: { activate?: (context: { subscriptions: unknown[]; extension: { packageJSON: { version: string } } }) => void } = {};
   const requireExtensionDependency = createRequire(extensionPath);
   const loadExtension = compileFunction(readFileSync(extensionPath, "utf8"), ["exports", "require"]);
   const uiPath = requireExtensionDependency.resolve("./quick-pick-ui.js");
@@ -83,7 +93,7 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   loadUi(quickPickUi, (id: string) => dependencies[id] ?? requireExtensionDependency(id));
   dependencies["./quick-pick-ui.js"] = quickPickUi;
   loadExtension(exports, (id: string) => dependencies[id] ?? requireExtensionDependency(id));
-  exports.activate?.({ subscriptions: [] });
+  exports.activate?.({ subscriptions: [], extension: { packageJSON: { version: "0.1.5" } } });
   assert.ok(command);
 
   await command();
@@ -113,4 +123,13 @@ test("a visible warning does not prevent a new GDW run after correcting the base
   await command();
   assert.equal(offers, 2);
   assert.equal(switches, 1);
+
+  baseProblem = undefined;
+  enforceVersion = true;
+  await command();
+  useWebview = true;
+  await command();
+  assert.equal(errors.length, 2);
+  assert.ok(errors.every((message) => message.includes("Update GDW to a compatible version")));
+  assert.deepEqual(offeredPrefixes, ["fix/", "docs/"]);
 });

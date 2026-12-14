@@ -1,6 +1,6 @@
 import { isAbsolute, join, relative, sep } from "node:path";
 import * as vscode from "vscode";
-import { defaultBranchPrefix, loadProjectConfiguration, ProjectConfigurationError } from "./configuration.js";
+import { defaultBranchPrefix, GdwVersionMismatchError, loadProjectConfiguration, ProjectConfigurationError } from "./configuration.js";
 import { checkFeatureBranchName, createFeatureBranch, featureBranchArgs, inspectFeatureBase, suggestBranchSuffix, switchToMain, switchToMainArgs, type BaseProblem } from "./feature-branch.js";
 import { gitStatusArgs, readGitStatus, remoteMainArgs } from "./git-status.js";
 import { generateGuide, questionsForModule } from "./index.js";
@@ -190,7 +190,7 @@ async function collectQuickPickTask(
   return { prefix, moduleId: module.id, submoduleId: child?.id, guideModule, title, answers, branchName: undefined };
 }
 
-async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void> {
+async function prepareFeatureBranch(output: vscode.OutputChannel, installedVersion: string): Promise<void> {
   const root = await localRepositoryRoot(
     vscode.l10n.t("Open exactly one local Git repository at its root to save a branch guide."),
     vscode.l10n.t("Trust this workspace before saving a branch guide."),
@@ -208,7 +208,7 @@ async function prepareFeatureBranch(output: vscode.OutputChannel): Promise<void>
     return;
   }
 
-  const configuration = await loadProjectConfiguration(root.fsPath);
+  const configuration = await loadProjectConfiguration(root.fsPath, installedVersion);
   const { guidePath, branchPrefixes } = configuration;
   let prefix = defaultBranchPrefix;
   if (!useWebview && branchPrefixes) {
@@ -312,8 +312,15 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     busy = true;
     try {
-      await prepareFeatureBranch(output);
+      await prepareFeatureBranch(output, context.extension.packageJSON.version);
     } catch (error) {
+      if (error instanceof GdwVersionMismatchError) {
+        const { installed, required, file, tooOld } = error;
+        ui.error(tooOld
+          ? vscode.l10n.t("GDW {0} does not meet requiredGdwVersion {1} in {2}. Update GDW to a compatible version.", installed, required, file)
+          : vscode.l10n.t("GDW {0} does not meet requiredGdwVersion {1} in {2}. Install a compatible GDW version or ask the project maintainer to review the requirement.", installed, required, file));
+        return;
+      }
       if (error instanceof ProjectConfigurationError) {
         const { file, problem, message } = error;
         const messages = {
@@ -321,6 +328,7 @@ export function activate(context: vscode.ExtensionContext): void {
           unreadable: vscode.l10n.t("GDW could not read {0} as a file inside the repository.", file),
           "invalid-json": vscode.l10n.t("Configuration file {0} contains invalid JSONC.", file),
           invalid: vscode.l10n.t("Invalid configuration in {0}: {1}", file, message),
+          "invalid-version-range": vscode.l10n.t("Invalid requiredGdwVersion in {0}. Enter a nonempty SemVer range.", file),
         };
         ui.error(messages[problem]);
         return;

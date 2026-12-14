@@ -31,7 +31,7 @@ test("loads the selected repository's catalog, questionnaire and guide path", as
   const commented = JSON.stringify(rules).replace(/}$/, ", /* trailing comma */ }");
   await writeFile(join(root, "config", "gdw", "branch-rules.jsonc"), "// Repository rules\n" + commented);
 
-  const config = await loadProjectConfiguration(root);
+  const config = await loadProjectConfiguration(root, "0.1.5");
   assert.deepEqual([...config.modules.keys()], ["dispatch"]);
   assert.equal(config.modules.get("dispatch")?.name, "Versand");
   assert.deepEqual(config.questions.map(({ id }) => id), ["batch"]);
@@ -41,10 +41,10 @@ test("loads the selected repository's catalog, questionnaire and guide path", as
 
 test("reports the exact missing file without falling back to bundled examples", async (t) => {
   const root = await createProject(t);
-  await assert.rejects(loadProjectConfiguration(root), { file: "config/gdw/modules.jsonc", problem: "missing" });
+  await assert.rejects(loadProjectConfiguration(root, "0.1.5"), { file: "config/gdw/branch-rules.jsonc", problem: "missing" });
 
-  await writeFile(join(root, "config", "gdw", "modules.jsonc"), catalog);
-  await assert.rejects(loadProjectConfiguration(root), { file: "config/gdw/branch-rules.jsonc", problem: "missing" });
+  await writeFile(join(root, "config", "gdw", "branch-rules.jsonc"), JSON.stringify(rules));
+  await assert.rejects(loadProjectConfiguration(root, "0.1.5"), { file: "config/gdw/modules.jsonc", problem: "missing" });
 });
 
 test("distinguishes malformed JSON from invalid module references", async (t) => {
@@ -52,12 +52,12 @@ test("distinguishes malformed JSON from invalid module references", async (t) =>
   const rulesFile = join(root, "config", "gdw", "branch-rules.jsonc");
   await writeFile(join(root, "config", "gdw", "modules.jsonc"), catalog);
   await writeFile(rulesFile, "{");
-  await assert.rejects(loadProjectConfiguration(root), {
+  await assert.rejects(loadProjectConfiguration(root, "0.1.5"), {
     file: "config/gdw/branch-rules.jsonc", problem: "invalid-json",
   });
 
   await writeFile(rulesFile, JSON.stringify(rules).replace('"dispatch"', '"warehouse"'));
-  await assert.rejects(loadProjectConfiguration(root), {
+  await assert.rejects(loadProjectConfiguration(root, "0.1.5"), {
     file: "config/gdw/branch-rules.jsonc", problem: "invalid",
     message: /unknown module "warehouse"/,
   });
@@ -71,10 +71,11 @@ test("rejects a configuration directory link pointing outside the repository", a
   await mkdir(root);
   await mkdir(join(outside, "gdw"), { recursive: true });
   await writeFile(join(outside, "gdw", "modules.jsonc"), catalog);
+  await writeFile(join(outside, "gdw", "branch-rules.jsonc"), JSON.stringify(rules));
   await symlink(outside, join(root, "config"), process.platform === "win32" ? "junction" : "dir");
 
-  await assert.rejects(loadProjectConfiguration(root), {
-    file: "config/gdw/modules.jsonc", problem: "unreadable",
+  await assert.rejects(loadProjectConfiguration(root, "0.1.5"), {
+    file: "config/gdw/branch-rules.jsonc", problem: "unreadable",
   });
 });
 
@@ -90,8 +91,41 @@ test("validates branch prefixes and preserves their configured order", () => {
 
 test("the module catalog rejects invalid JSONC", async (t) => {
   const root = await createProject(t);
+  await writeFile(join(root, "config", "gdw", "branch-rules.jsonc"), JSON.stringify(rules));
   await writeFile(join(root, "config", "gdw", "modules.jsonc"), "// A comment\n{");
-  await assert.rejects(loadProjectConfiguration(root), {
+  await assert.rejects(loadProjectConfiguration(root, "0.1.5"), {
     file: "config/gdw/modules.jsonc", problem: "invalid-json",
+  });
+});
+
+test("requiredGdwVersion uses npm ranges and standard prerelease matching", async (t) => {
+  const root = await createProject(t);
+  const rulesFile = join(root, "config", "gdw", "branch-rules.jsonc");
+  await writeFile(join(root, "config", "gdw", "modules.jsonc"), catalog);
+  await writeFile(rulesFile, JSON.stringify({ ...rules, requiredGdwVersion: ">=1.2.0 <2.0.0" }));
+  for (const installed of ["1.2.0", "1.10.0"]) {
+    assert.equal((await loadProjectConfiguration(root, installed)).guidePath, rules.guidePath);
+  }
+  for (const [installed, tooOld] of [["1.1.9", true], ["2.0.0", false], ["1.3.0-beta.1", false]] as const) {
+    await assert.rejects(loadProjectConfiguration(root, installed), {
+      name: "Error", installed, required: ">=1.2.0 <2.0.0", tooOld,
+    });
+  }
+  await writeFile(rulesFile, JSON.stringify({ ...rules, requiredGdwVersion: ">=1.3.0-beta.1 <2.0.0" }));
+  await loadProjectConfiguration(root, "1.3.0-beta.2");
+});
+
+test("validates the version requirement before interpreting the rest of the configuration", async (t) => {
+  const root = await createProject(t);
+  const file = "config/gdw/branch-rules.jsonc";
+  for (const requiredGdwVersion of ["", "  ", 42, null, [], "not-semver"]) {
+    await writeFile(join(root, file), JSON.stringify({ requiredGdwVersion, branchPrefixes: false }));
+    await assert.rejects(loadProjectConfiguration(root, "0.1.5"), {
+      file, problem: "invalid-version-range", message: /requiredGdwVersion/,
+    });
+  }
+  await writeFile(join(root, file), JSON.stringify({ requiredGdwVersion: ">=0.2.0", branchPrefixes: false }));
+  await assert.rejects(loadProjectConfiguration(root, "0.1.5"), {
+    file, installed: "0.1.5", required: ">=0.2.0", tooOld: true,
   });
 });
